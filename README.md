@@ -29,7 +29,7 @@
 | ORM | MyBatis-Plus 3.5.3.2（分页插件 + 乐观锁插件） |
 | 数据库 | MySQL 8 |
 | 缓存 | Redis（Lua 预扣库存、分布式锁、购物车、详情缓存、延迟关单队列） |
-| 安全 | Spring Security 5.7 + JWT（无状态，/admin/** 需 ADMIN 角色） |
+| 安全 | Spring Security 5.7 + JWT（无状态，/admin/** 需 ADMIN 角色）+ 页面访问网关（登录后下发 HttpOnly Cookie，统一拦截未登录与越权页面） |
 | 认证 | JJWT 0.11.5 |
 
 > **基线差异如实登记**：项目实际部署在外置 Tomcat 8.5.100（Servlet 3.1，仍属 `javax.*` 命名空间），与课程建议的 Tomcat 9 存在主版本差异；内嵌 Tomcat 依赖为 `provided`，故不与容器冲突。全仓未使用 Tomcat 10+、`jakarta.*` 或 Jakarta EE 9+，也未把项目改造成 Jakarta 版本。详见 [DEPLOY.md 第 13 节](DEPLOY.md)。
@@ -218,9 +218,11 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 
 | 页面 | 地址 | 说明 |
 |------|------|------|
-| 登录/注册 | `/nfmall/index.html` | 纸感双栏，登录成功写入 JWT；ADMIN → 控制台，USER → 商城 |
-| 商城前台 | `/nfmall/shop.html` | 首页 / 甄选 / 商品详情 / 购物袋 / 结算 / 非遗志 / 匠人档案（hash 路由） |
-| 管理控制台 | `/nfmall/app.html` | 侧边菜单栏 + 顶部导航栏 + 主内容区 |
+| 登录/注册 | `/nfmall/index.html` | 纸感双栏，登录成功写入 JWT 并下发 `NF_TOKEN` HttpOnly Cookie；ADMIN → 控制台，USER → 商城 |
+| 商城前台 | `/nfmall/shop.html` | 需登录；首页 / 甄选 / 商品详情 / 购物袋 / 我的订单 / 结算 / 非遗志 / 匠人档案（hash 路由） |
+| 管理控制台 | `/nfmall/app.html` | 仅 ADMIN 可访问（USER 访问自动跳回 `shop.html?forbidden=1`）；侧边菜单栏 + 顶部导航栏 + 主内容区 |
+
+> **访问控制规则**：除登录页与登录所需静态资源外，所有页面与业务接口均要求先登录——未登录访问页面（`/`、`shop.html`、`app.html` 等）由服务端 302 跳回 `index.html`，访问 `/api/**`、`/admin/**` 返回 HTTP 401 JSON；USER 无法进入 `app.html` 与 `/admin/**`（页面跳回前台、接口返回 HTTP 403 JSON）；ADMIN 可访问前台与后台。页面守卫使用仅限页面请求的 HttpOnly Cookie（`Path=/nfmall`、`SameSite=Lax`），接口仍只认 `Authorization: Bearer`，Cookie 不能用于接口鉴权；前端 `api.js` 另做 token 过期校验与角色兜底重定向。
 
 商城前台的页面与路径：
 
@@ -230,6 +232,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | `#/shop?cat=&q=` | 甄选列表（门类/产地/价格筛选、搜索、排序、加载更多） |
 | `#/product/:id` | 商品详情（画廊、元信息、规格/包装、数量、非遗档案手风琴、工艺溯源、同类技艺） |
 | `#/cart` · `#/checkout` · `#/success` | 购物袋（优惠码 SHIYI50 演示）/ 结算（内联校验）/ 下单成功 |
+| `#/orders` | 我的订单（查看、模拟支付、取消订单；原 `app.html#/orders` 已迁至前台） |
 | `#/culture` · `#/craft` | 非遗志 · 匠人档案 |
 
 样式系统文件（`src/main/resources/static/css/`）：
@@ -240,8 +243,8 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | `patterns.css` | 非遗视觉层：回纹、印章、题签、卷轴、屏风、册页 |
 | `shop.css` / `console.css` / `login.css` | 各入口的少量增补样式 |
 
-- **普通用户菜单**：概览、作品浏览、分类导航、我的购物车、我的订单
-- **管理员菜单**：经营概览、作品管理（增删改/上下架）、订单管理（发货）、用户管理（启用/禁用）+ 前台视角入口
+- **普通用户**：仅可使用商城前台（含 `#/orders` 我的订单），不能进入管理控制台
+- **管理员菜单**：经营概览、作品管理（增删改/上下架）、订单管理（发货）、用户管理（启用/禁用）+ 前台视角入口（商城前台入口打开 `shop.html`）
 - 六件种子作品均自带与商品信息相符的实拍风封面（打包在 war 内 `WEB-INF/classes/upload/cover/`，`/upload/**` 磁盘目录优先、classpath 兜底）；后台上传的新封面写入 `UPLOAD_DIR` 磁盘目录后自动生效
 - 详情页画廊的「制作现场 / 工坊」为按门类内置的场景图（`upload/scene/`），「细节 · 局部」为每件商品的特写图（`upload/detail/`，按封面文件名自动对应）；任一图片缺失时自动回退为程序化纹样
 
@@ -251,6 +254,12 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 
 ```
 mvn test -Dtest=OrderServiceTest
+```
+
+`src/test/java/com/nfmall/AuthCookieTest.java` —— 登录/退出接口下发与清除页面访问 Cookie 的单元测试（无需数据库/Redis）：
+
+```
+mvn test -Dtest=AuthCookieTest
 ```
 
 ## 课程设计过程与交付
