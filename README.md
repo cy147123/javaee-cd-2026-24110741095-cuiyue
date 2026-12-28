@@ -17,7 +17,7 @@
 
 本项目为 AI 友好型课程设计，开发过程中使用了 AI 编程助手（WorkBuddy / CodeBuddy）协助：报错定位与路径排查、部署脚本与兼容配置整改、静态页面样式与图片路径修复、课程设计文档骨架整理、工程迁移与规范核对。L2 级实质性协作（架构与配置整改、核心逻辑修复、文档撰写）已逐条记录于 [AI_LOG.md](AI_LOG.md)；所有提交内容均经本人复核、修改与测试，能够说明调用链与设计取舍。
 
-> **部署方式入口**：「从 `git clone` 开始、在一台全新 Ubuntu 虚拟机上独立复现」的完整步骤见 [DEPLOY.md](DEPLOY.md)；配置模板、部署后验证脚本与六类故障分支分别见 `deploy/env.example`、`deploy/verify.sh`、`DEPLOY.md` 第 13 节。
+> **部署方式入口**：「从 `git clone` 开始、在一台全新 Ubuntu 虚拟机上独立复现」的完整步骤见 [DEPLOY.md](DEPLOY.md)；配置模板与部署后验证脚本分别见 `deploy/env.example`、`deploy/verify.sh`。
 
 ## 技术栈
 
@@ -32,7 +32,7 @@
 | 安全 | Spring Security 5.7 + JWT（无状态，/admin/** 需 ADMIN 角色） |
 | 认证 | JJWT 0.11.5 |
 
-> **基线差异如实登记**：项目实际部署在外置 Tomcat 8.5.100（Servlet 3.1，仍属 `javax.*` 命名空间），与课程建议的 Tomcat 9 存在主版本差异；内嵌 Tomcat 依赖为 `provided`，故不与容器冲突。全仓未使用 Tomcat 10+、`jakarta.*` 或 Jakarta EE 9+，也未把项目改造成 Jakarta 版本。详见 [DEPLOY.md 第 15.3 节](DEPLOY.md)。
+> **基线差异如实登记**：项目实际部署在外置 Tomcat 8.5.100（Servlet 3.1，仍属 `javax.*` 命名空间），与课程建议的 Tomcat 9 存在主版本差异；内嵌 Tomcat 依赖为 `provided`，故不与容器冲突。全仓未使用 Tomcat 10+、`jakarta.*` 或 Jakarta EE 9+，也未把项目改造成 Jakarta 版本。详见 [DEPLOY.md 第 13 节](DEPLOY.md)。
 
 ## 项目结构
 
@@ -115,47 +115,18 @@ src/main/java/com/nfmall
 5. **数据库可初始化即用**：`nfmall.sql` 增加 `SET NAMES utf8mb4`、utf8mb4 建库、创建 `nfmall/nfmall123` 应用账号并授权（与 `application-prod.yml` 默认值一致）；JDBC URL 改用 `characterEncoding=UTF-8`，消除中文与连接失败隐患。种子账号 BCrypt 哈希已校验与 `123456` 匹配。
 6. **脚本修正与加固**：修复 `upload-and-deploy.ps1` 中 `scp` 目标写成 `cy:@IP` 的拼写错误；`deploy.sh` 自动探测 Tomcat 目录、按 `catalina.base` 精确清理进程、预建上传/日志目录；新增 `vm-setup.sh` 一键预检 + 导入 SQL + 安装 setenv + 部署 + 健康检查。所有 `.sh`/`.sql` 统一 LF 行尾（避免 `/bin/bash^M` 错误）。
 7. **定时任务容错**：`OrderCloseTask` 捕获 `DataAccessException`，MySQL/Redis 尚未就绪或临时重启时只告警一次（恢复后自动继续），不再每 10 秒打印异常堆栈、刷爆小磁盘。
-8. **清理工程包**：删除临时校验脚本 `_check.js` 与测试目录，工程包不含 `.git` / `.idea` / `target`。
+8. **规范忽略规则**：`.gitignore` 排除编译产物、IDE 配置、本地凭据与上传目录，仓库不含临时校验脚本与本地路径。
 
-## 完整工程包（可上传至虚拟机）
+## 虚拟机部署与运行步骤
 
-发布物：`dist/nfmall-project.tar.gz`（另有同内容 `.zip`）。目录结构：
-
-```
-nfmall-project/
-├── README.md                       # 本说明（含结构、部署与运行步骤）
-├── pom.xml                         # Maven 3.8.8 / JDK 8 构建配置
-├── nfmall.war                      # JDK 8 预编译 war，上传即可部署（无需联网构建）
-├── src/
-│   ├── main/java/com/nfmall/       # controller/service/manager/mapper/entity/model/config/common/task
-│   ├── main/resources/
-│   │   ├── application.yml         # 通用配置（环境变量占位符）
-│   │   ├── application-dev.yml     # 本地开发（root/root、SQL 日志）
-│   │   ├── application-prod.yml    # 虚拟机生产（连接池、日志、无 SQL 打印）
-│   │   ├── mapper/                 # MyBatis XML
-│   │   ├── sql/                    # nfmall.sql（初始化）、reset-data.sql（重置）
-│   │   ├── static/                 # 商城前台 / 控制台 / 登录页（HTML/CSS/JS，离线可用）
-│   │   └── upload/                 # 内置商品图（cover/ detail/ scene/，随 war 打包）
-│   └── test/java/                  # OrderServiceTest（需本地 MySQL/Redis）
-└── deploy/
-    ├── vm-setup.sh                 # 虚拟机一键初始化（推荐入口）
-    ├── deploy.sh                   # 备份 → 停启 Tomcat → 健康检查（保留最近 5 个备份）
-    ├── setenv.sh                   # Tomcat 的 JDK8 / JVM / prod / 目录参数
-    └── upload-and-deploy.ps1       # Windows 宿主机辅助：打包 → scp → ssh
-```
-
-> 包内**不含** `.git`、`.idea`、`target`、临时校验脚本；war 已由本地 JDK 8（1.8.0_504）编译，字节码为 Java 8，可直接运行于 JDK 8u514。
-
-## 上传后的部署与运行步骤
-
-### 1. 上传并解压（宿主机 PowerShell）
+### 1. 获取源码（宿主机 PowerShell）
 
 ```powershell
-scp dist\nfmall-project.tar.gz cy@192.168.182.129:~/
-ssh cy@192.168.182.129 "tar -xzf ~/nfmall-project.tar.gz && cd ~/nfmall-project && chmod +x deploy/*.sh"
+git clone https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue.git
+cd javaee-cd-2026-24110741095-cuiyue
 ```
 
-> `tar.gz` 由 Windows 打包不保留可执行位，解压后**必须** `chmod +x deploy/*.sh`（`vm-setup.sh` 内部也会再执行一次）。
+将仓库目录同步到虚拟机（如 `scp -r` 或在虚拟机内 `git clone`），并执行 `chmod +x deploy/*.sh`。
 
 ### 2. 一次性前置服务（虚拟机）
 
@@ -164,15 +135,15 @@ java -version                       # 应为 1.8.0_514
 mvn -v                              # 应为 3.8.8（可选，仅源码重编译需要）
 sudo apt install -y mysql-server redis-server curl
 sudo systemctl enable --now mysql redis-server
-# 确认 Tomcat 8.5 目录，例如 /home/cy/apache-tomcat-8.5.100
-ls $HOME/apache-tomcat-8.5.100/bin/catalina.sh
+# 确认 Tomcat 8.5 目录，例如 $TOMCAT_HOME
+ls $TOMCAT_HOME/bin/catalina.sh
 ```
 
 ### 3. 一键初始化并启动（推荐）
 
 ```bash
 cd ~/nfmall-project
-TOMCAT_HOME=/home/cy/apache-tomcat-8.5.100 APP_PORT=8081 bash deploy/vm-setup.sh
+TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
 ```
 
 该脚本依次完成：环境预检（Java/Maven/OS/内存/CPU）→ 数据库初始化（**仅当 `nf_mall` 无表时导入，避免重复数据**）→ Redis 连通性检查 → 安装 `setenv.sh` 到 Tomcat `bin/` → 备份旧版、部署 war、健康检查。若 MySQL root 设置了密码，用 `DB_ADMIN_USER`/`DB_ADMIN_PASSWORD` 传入；需要重置数据用 `bash deploy/vm-setup.sh --reset`。
@@ -180,8 +151,8 @@ TOMCAT_HOME=/home/cy/apache-tomcat-8.5.100 APP_PORT=8081 bash deploy/vm-setup.sh
 ### 4. 仅更新 war 的快捷路径
 
 ```bash
-scp nfmall.war cy@192.168.182.129:/tmp/nfmall.war
-ssh cy@192.168.182.129 "cd ~/nfmall-project && TOMCAT_HOME=/home/cy/apache-tomcat-8.5.100 APP_PORT=8081 bash deploy/deploy.sh /tmp/nfmall.war"
+scp nfmall.war <SSH_USER>@<VM_IP>:/tmp/nfmall.war
+ssh <SSH_USER>@<VM_IP> "cd ~/nfmall-project && TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/deploy.sh /tmp/nfmall.war"
 ```
 
 ### 5. 在虚拟机上重新编译（可选，需可访问 Maven 仓库或已有 `~/.m2` 缓存）
@@ -196,12 +167,12 @@ cd ~/nfmall-project && mvn -B clean package -DskipTests
 
 ```bash
 curl -fsS http://127.0.0.1:8081/nfmall/api/categories   # 返回 JSON 即启动成功
-tail -100 /home/cy/apache-tomcat-8.5.100/logs/catalina.out
+tail -100 $TOMCAT_HOME/logs/catalina.out
 # 回滚：
-cp /home/cy/apache-tomcat-8.5.100/backup/nfmall-<时间戳>.war /home/cy/apache-tomcat-8.5.100/webapps/nfmall.war
+cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 ```
 
-浏览器访问 `http://192.168.182.129:8081/nfmall/`，`admin/123456` 进后台、`zhangsan/123456` 逛商城。
+浏览器访问 `http://<VM_IP>:8081/nfmall/`，`admin/123456` 进后台、`zhangsan/123456` 逛商城。
 
 > **端口说明**：外置 Tomcat 部署时 `server.port` 无效，端口由 `conf/server.xml` 的 `<Connector port="..."/>` 决定；改端口后同步 `APP_PORT`。
 > **常见问题**：接口 500 → 查 MySQL `nfmall` 账号与 Redis；中文乱码 → 确认 SQL 以 utf8mb4 导入且 `setenv.sh` 已安装；图片 404 → 确认 war 内置 `upload/` 与 `/upload/**` 映射；启动报 Servlet 相关错误 → 确认使用的是本工程包生成的 war（内嵌 Tomcat 已 provided）。

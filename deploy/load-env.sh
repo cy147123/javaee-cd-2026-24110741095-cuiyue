@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# 运行期配置加载器（实验七 · 部署加固一）
+# 运行期配置加载器（配置外置）
 # 用法：source deploy/load-env.sh   （必须在启动 Tomcat / 执行部署脚本之前）
 # 作用：把 deploy/.env 中的变量导出到当前 shell，供 setenv.sh、
 #       vm-setup.sh、deploy.sh、verify.sh 与 Spring 的 ${...} 占位符读取。
