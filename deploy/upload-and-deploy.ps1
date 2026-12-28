@@ -6,9 +6,9 @@
 $ErrorActionPreference = "Stop"
 
 # >>> 按实际情况修改以下变量 <<<
-$VmHost = "192.168.182.129"                     # 虚拟机 NAT IP
-$VmUser = "cy"                                  # SSH 用户
-$TomcatDir = "/home/cy/apache-tomcat-8.5.100"   # 虚拟机中 Tomcat 路径
+$VmHost = "<VM_IP>"                     # 虚拟机 NAT IP
+$VmUser = "<SSH_USER>"                                  # SSH 用户
+$TomcatDir = "/path/to/tomcat"   # 虚拟机中 Tomcat 路径
 $AppPort = "8081"                               # Tomcat Connector 端口
 
 $ProjectRoot = Split-Path $PSScriptRoot -Parent

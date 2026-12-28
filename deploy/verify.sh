@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================
-# NfMall 部署后验证脚本（实验七 · 部署加固二）
+# NfMall 部署后验证脚本
 # 用法：TOMCAT_HOME=/path/to/tomcat APP_PORT=8081 bash deploy/verify.sh
 # 依赖：curl（必需）；mysql、redis-cli（缺失标记为 SKIP，不计入失败）
 # 退出码：0 = 关键检查全部通过；1 = 至少一项关键检查失败
-# 覆盖 DEPLOY.md 第 13 节五类故障：端口冲突 / 数据库连接失败 /
+# 覆盖 DEPLOY.md 第 10 节常见问题：端口冲突 / 数据库连接失败 /
 #       Tomcat 版本不对 / WAR 未解压 / 上下文路径错误。
 # ============================================================
 set -u
@@ -76,7 +76,7 @@ if command -v curl >/dev/null 2>&1; then
     if [ "$CODE" = "200" ] && grep -q '"code":200' /tmp/nfmall_verify.json 2>/dev/null; then
         ok "GET $BASE/api/categories -> 200 / code=200"
     else
-        no "分类接口异常（HTTP ${CODE:-无响应}，按 DEPLOY.md 第 13 节 F2/F5 排查）"
+        no "分类接口异常（HTTP ${CODE:-无响应}，按 DEPLOY.md 第 10 节排查）"
     fi
 fi
 
