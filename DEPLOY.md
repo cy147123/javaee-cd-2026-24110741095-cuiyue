@@ -104,7 +104,7 @@ mysql -unfmall -pnfmall123 -e "USE nf_mall; SHOW TABLES; SELECT COUNT(*) FROM it
 
 ## 7. 运行期配置（setenv.sh）
 
-> **实验七加固一：配置外置**。此前变量散落在 `setenv.sh`、`vm-setup.sh`、`application-prod.yml` 与本文命令中，搭档部署时容易漏配。现统一由 `deploy/env.example` 给出变量清单，`deploy/.env` 保存本机真实值（已被 `.gitignore` 排除，禁止提交），`deploy/load-env.sh` 负责加载并校验模板占位值：
+> **配置外置加固**：此前变量散落在 `setenv.sh`、`vm-setup.sh`、`application-prod.yml` 与本文命令中，他机复现时容易漏配。现统一由 `deploy/env.example` 给出变量清单，`deploy/.env` 保存本机真实值（已被 `.gitignore` 排除，禁止提交），`deploy/load-env.sh` 负责加载并校验模板占位值：
 
 ```bash
 cp deploy/env.example deploy/.env
@@ -324,7 +324,7 @@ git log -1 --format='%h %ad %s' --date=iso     # 记录本次部署对应的提�
 git status --short                             # 确认工作区干净
 ```
 
-部署文档、构建脚本、配置模板与验证脚本均随仓库一起克隆得到，无需搭档另行发送。若不想使用 Release 工程包，先执行源码构建（见 15.2），再按第 5—9 节执行数据库、Redis、`setenv.sh`、部署与健康检查。
+部署文档、构建脚本、配置模板与验证脚本均随仓库一起克隆得到，无需他人另行发送。若不想使用 Release 工程包，先执行源码构建（见 15.2），再按第 5—9 节执行数据库、Redis、`setenv.sh`、部署与健康检查。
 
 ### 15.2 两条启动路径与 dist/ 说明（建议 3）
 
@@ -367,6 +367,6 @@ git check-ignore -v deploy/.env # 确认真实凭据文件不会入库
 
 ### 15.5 工件入库与提交状态（建议 1）
 
-实验八最终提交时，已把此前处于 `??` 状态的 `DEPLOY.md`、`deploy/vm-setup.sh`、`deploy/env.example`、`deploy/load-env.sh`、`deploy/verify.sh` 以及 `README.md` 的部署入口与配对验证小节一并纳入版本管理；`README.md` 顶部提供本文链接。误配置的远程 `github → struts-dome001.git` 已清理，推送统一使用 `origin`。
+课程设计迁移时，`DEPLOY.md`、`deploy/vm-setup.sh`、`deploy/env.example`、`deploy/load-env.sh`、`deploy/verify.sh` 以及 `README.md` 的部署入口均已纳入版本管理；`README.md` 顶部提供本文链接。远程 `origin` 统一为 `https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue.git`。
 
-最终提交哈希与提交次数以 `git log -1` / `git rev-list --count HEAD` 为准，详见实验八报告第 4、5 节；此处不写死哈希，避免文档与仓库状态脱节。搭档侧按本文独立复现的记录，仍需在其环境中完成并补充访问截图、issue 或签名（见 `README.md` 的「配对部署验证」小节）。
+最终提交哈希与提交次数以 `git log -1` / `git rev-list --count HEAD` 为准，此处不写死哈希，避免文档与仓库状态脱节。他机复现按第 15.1—15.4 节执行，结果记录于 `docs/测试/测试报告.md`。
