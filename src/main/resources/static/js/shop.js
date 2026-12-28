@@ -103,7 +103,7 @@ function qtyBox(value, minusFn, plusFn) {
 
 /* ==================== 传统色（与 data.jsx TRAD_COLORS 一致） ==================== */
 const TRAD_COLORS = {
-  '靛青': '#1F4A6B', '靛蓝': '#1F4A6B', '月白': '#DDE7E4', '朱砂': '#AC3A2A',
+  '靛青': '#1F4A6B', '靛蓝': '#1F4A6B', '月白': '#C6D9E2', '朱砂': '#AC3A2A',
   '缃色': '#C5A05C', '黛色': '#2E3438', '黛青': '#2E3438', '竹青': '#7B8F6A',
   '梅子青': '#8AA487', '玄色': '#2B2C2E', '石青': '#3C6E8F', '藕荷': '#C9A3B0',
   '胭脂': '#9C4A52', '紫泥': '#6B4535', '螺青': '#4A5A5C', '乌金': '#35322C',
@@ -193,7 +193,7 @@ const TRAD_TONES = [
   { name: '靛青', hex: '#1F4A6B', en: 'INDIGO' },
   { name: '朱砂', hex: '#AC3A2A', en: 'CINNABAR' },
   { name: '缃色', hex: '#C5A05C', en: 'XIANG' },
-  { name: '月白', hex: '#DDE7E4', en: 'MOON' },
+  { name: '月白', hex: '#C6D9E2', en: 'MOON' },
   { name: '黛色', hex: '#2E3438', en: 'DAI' },
   { name: '梅子青', hex: '#8AA487', en: 'CELADON' },
   { name: '竹青', hex: '#7B8F6A', en: 'BAMBOO' },
@@ -254,6 +254,20 @@ const SCENES = {
   bowl: { tone: '#8a6120', tone2: '#55351f', craft: '柴窑' },
   puppet: { tone: '#7a2b25', tone2: '#4a1a16', craft: '皮影' }
 };
+
+/* 匠人档案人物肖像：内置实拍图优先，缺失时回退程序化纹样 */
+const ARTISAN_FILES = {
+  '沈芸': 'shenyun.jpg',
+  '周建平': 'zhoujianping.jpg',
+  '汪守拙': 'wangshouzhuo.jpg'
+};
+function portraitImg(name, alt) {
+  const file = ARTISAN_FILES[name] || 'shenyun.jpg';
+  const url = assetUrl('/upload/artisan/' + file);
+  const fb = artwork(name, SCENES.portrait, 'tall');
+  return '<img src="' + url + '" alt="' + escapeHtml(alt || name) + '" ' +
+    'onerror="imgFallback(this)" data-fb="' + fb + '">';
+}
 
 /* ==================== 状态 ==================== */
 const state = {
@@ -568,7 +582,7 @@ function pageHome() {
 
     '<section class="section"><div class="wrap"><div class="artisan-grid">' +
       '<div class="reveal"><div class="artisan-media">' +
-        '<img src="' + artwork('沈芸', SCENES.portrait, 'tall') + '" alt="苏绣传承人沈芸">' +
+        portraitImg('沈芸', '苏绣传承人沈芸') +
         '<span class="badge">匠人档案 · 034</span></div></div>' +
       '<div class="reveal" style="transition-delay:80ms">' +
         '<span class="eyebrow">Artisan Archive / 匠人档案</span>' +
@@ -1130,7 +1144,7 @@ function pageCulture() {
 
     '<section class="cult-section alt"><div class="wrap"><div class="feature-person">' +
       '<div class="reveal"><div class="fp-media">' +
-        '<img src="' + artwork('沈芸', SCENES.portrait, 'tall') + '" alt="苏绣传承人沈芸">' +
+        portraitImg('沈芸', '苏绣传承人沈芸') +
         titleSlip('传承人', 'NO.034', 'cult-person-slip small') + '</div></div>' +
       '<div class="reveal" style="transition-delay:80ms">' +
         '<span class="eyebrow">传承人 / 034</span>' +
@@ -1177,7 +1191,7 @@ function pageCraft() {
       '<div style="display:flex;flex-direction:column;gap:clamp(40px,6vw,84px)">' +
         MAKERS.map(function (m, i) {
           return '<div class="reveal"><div class="artisan-grid craft-row' + (i % 2 === 0 ? '' : ' reverse') + '">' +
-            '<div class="artisan-media"><img src="' + artwork(m.name, SCENES.portrait, 'tall') + '" alt="' + m.name + '">' +
+            '<div class="artisan-media">' + portraitImg(m.name, m.name) +
               '<span class="badge">档案 ' + String(i + 34).padStart(3, '0') + '</span></div>' +
             '<div><span class="eyebrow">' + m.craft + ' · ' + m.area + '</span>' +
               '<div class="artisan-name-row">' + sealChar(m.name, 38, 'outline', -6) +

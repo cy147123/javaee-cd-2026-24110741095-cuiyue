@@ -523,7 +523,7 @@
   margin-top: 26px;
 }
 .tone-card { display: flex; flex-direction: column; gap: 8px; }
-.tone-block { height: 56px; border: 1px solid rgba(27, 26, 22, 0.12); }
+.tone-block { height: 56px; border: 1px solid rgba(27, 26, 22, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 .tone-card b { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; }
 .tone-card span { font-family: var(--num); font-size: 9px; letter-spacing: 0.08em; color: var(--muted); }
 
