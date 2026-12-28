@@ -74,10 +74,12 @@
   </section>
 </div>
 
-<script src="js/api.js?v=20261228"></script>
+<script src="js/api.js?v=20261228-2"></script>
 <script>
-  if (localStorage.getItem('nf_token')) {
-    location.href = isAdmin() ? 'app.html' : 'shop.html';
+  if (tokenValid()) {
+    location.replace(isAdmin() ? 'app.html' : 'shop.html');
+  } else {
+    clearLoginState();
   }
 
   function switchTab(tab) {

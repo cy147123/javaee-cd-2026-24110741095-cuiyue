@@ -10,15 +10,49 @@ function currentUser() {
   try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch (e) { return null; }
 }
 function getToken() { return localStorage.getItem(TOKEN_KEY); }
-function isAdmin() { const u = currentUser(); return !!u && u.role === 'ADMIN'; }
-function logout() {
+/** 解析 JWT 过期时间，避免使用失效 token 造成页面跳转死循环 */
+function tokenValid() {
+  const token = getToken();
+  if (!token) return false;
+  try {
+    const part = token.split('.')[1];
+    if (!part) return false;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4));
+    const payload = JSON.parse(json);
+    if (!payload || !payload.exp) return true;
+    return payload.exp * 1000 > Date.now();
+  } catch (e) { return false; }
+}
+function clearLoginState() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-  location.href = 'index.html';
 }
-/** 未登录跳转 */
+function isAdmin() { const u = currentUser(); return !!u && u.role === 'ADMIN' && tokenValid(); }
+
+/** 退出登录：服务端清除页面访问 Cookie，前端清除本地登录态 */
+async function logout() {
+  try {
+    await fetch('api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch (e) { /* 网络异常时仍清理本地状态 */ }
+  clearLoginState();
+  location.replace('index.html');
+}
+/** 页面访问兜底：未登录或 token 过期一律回登录页 */
 function requireLogin() {
-  if (!getToken()) { location.href = 'index.html'; return false; }
+  if (!tokenValid()) {
+    clearLoginState();
+    location.replace('index.html');
+    return false;
+  }
+  return true;
+}
+/** 后台页面兜底：仅 ADMIN 可访问，普通用户跳回商城前台 */
+function requireAdminPage() {
+  if (!requireLogin()) return false;
+  if (!isAdmin()) {
+    location.replace('shop.html?forbidden=1');
+    return false;
+  }
   return true;
 }
 
@@ -44,8 +78,8 @@ async function request(path, options) {
   let data;
   try { data = await res.json(); } catch (e) { throw new Error('HTTP ' + res.status + ' 响应解析失败'); }
 
-  if (res.status === 401) { logout(); throw new Error('登录已失效，请重新登录'); }
-  if (res.status === 403) throw new Error('无权限：该功能仅管理员可用');
+  if (res.status === 401 || data.code === 401) { logout(); throw new Error('登录已失效，请重新登录'); }
+  if (res.status === 403 || data.code === 403) throw new Error('无权限：该功能仅管理员可用');
   if (data.code !== 200) throw new Error(data.message || ('请求失败 code=' + data.code));
   return data.data;
 }
@@ -54,7 +88,8 @@ async function request(path, options) {
 const authApi = {
   login: (username, password) => request('api/auth/login', { method: 'POST', body: { username, password } }),
   register: (username, password, nickname) =>
-    request('api/auth/register', { method: 'POST', body: { username, password, nickname } })
+    request('api/auth/register', { method: 'POST', body: { username, password, nickname } }),
+  logout: () => logout()
 };
 
 /* ==================== 前台：作品 / 分类 ==================== */
@@ -105,6 +140,8 @@ async function uploadImage(file) {
   if (res.status === 401) { logout(); throw new Error('登录已失效，请重新登录'); }
   if (res.status === 403) throw new Error('无权限：该功能仅管理员可用');
   const data = await res.json();
+  if (data.code === 401) { logout(); throw new Error('登录已失效，请重新登录'); }
+  if (data.code === 403) throw new Error('无权限：该功能仅管理员可用');
   if (data.code !== 200) throw new Error(data.message || '上传失败');
   return data.data; // 形如 /upload/2026/11/02/xxx.jpg
 }

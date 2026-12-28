@@ -1,7 +1,9 @@
 package com.nfmall.config;
 
+import com.nfmall.common.utils.AuthCookies;
 import com.nfmall.common.utils.JwtUtil;
 import com.nfmall.common.utils.UserContext;
+import com.nfmall.common.utils.WebRequestUtil;
 import io.jsonwebtoken.Claims;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
@@ -19,8 +21,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * JWT 认证过滤器：解析 Authorization: Bearer {token}，
- * 将用户信息写入 UserContext 与 SecurityContext
+ * JWT 认证过滤器：
+ * - 接口请求（/api/**、/admin/**）只认 Authorization: Bearer {token}
+ * - 页面请求（/shop.html、/app.html 等）允许回退读取 HttpOnly Cookie，
+ *   使服务端能在页面渲染前统一拦截未登录与越权访问
  */
 @Component
 @RequiredArgsConstructor
@@ -32,9 +36,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
-            String header = request.getHeader("Authorization");
-            if (header != null && header.startsWith("Bearer ")) {
-                Claims claims = jwtUtil.parse(header.substring(7));
+            String token = resolveToken(request);
+            if (token != null) {
+                Claims claims = jwtUtil.parse(token);
                 if (claims != null) {
                     Long userId = claims.get("userId", Long.class);
                     String username = claims.get("username", String.class);
@@ -55,5 +59,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserContext.clear();
             SecurityContextHolder.clearContext();
         }
+    }
+
+    private String resolveToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            return header.substring(7);
+        }
+        // Cookie 仅用于页面访问控制，接口不读取 Cookie，避免 CSRF
+        if (WebRequestUtil.isPageRequest(request)) {
+            return AuthCookies.read(request);
+        }
+        return null;
     }
 }

@@ -274,6 +274,7 @@ const state = {
   categories: [],
   products: [],
   cart: [],
+  orders: [],
   user: currentUser(),
   detail: null,
   detailId: null
@@ -297,7 +298,6 @@ const cartMeta = loadCartMeta();
 
 /* ==================== 工具 ==================== */
 function fmt(n) { return Number(n || 0).toLocaleString('zh-CN'); }
-function getToken() { return localStorage.getItem('nf_token'); }
 
 async function loadCatalog() {
   const [categories, page] = await Promise.all([
@@ -310,6 +310,12 @@ async function loadCatalog() {
 async function loadCart() {
   if (!getToken()) { state.cart = []; return; }
   try { state.cart = (await cartApi.list()) || []; } catch (e) { state.cart = []; }
+}
+async function loadOrders() {
+  try {
+    const res = await orderApi.myList(1, 20);
+    state.orders = (res && res.records) || [];
+  } catch (e) { state.orders = []; }
 }
 function cartCount() { return state.cart.reduce(function (s, it) { return s + (it.quantity || 0); }, 0); }
 function cartSubtotal() { return state.cart.reduce(function (s, it) { return s + Number(it.subtotal || it.price * it.quantity || 0); }, 0); }
@@ -358,7 +364,7 @@ function toVM(it) {
 }
 
 /* ==================== 路由 ==================== */
-const ROUTES = ['home', 'shop', 'product', 'cart', 'checkout', 'culture', 'craft', 'success'];
+const ROUTES = ['home', 'shop', 'product', 'cart', 'checkout', 'culture', 'craft', 'success', 'orders'];
 
 function parseHash() {
   const raw = (location.hash || '').replace(/^#/, '') || '/';
@@ -440,7 +446,7 @@ function buildDrawer() {
         svg('search', 15, 1.4) + '<input placeholder="搜技艺 / 器物 / 匠人" aria-label="搜索"></form>' +
       [{ id: 'home', label: '首页', n: '01' }, { id: 'shop', label: '甄选', n: '02' },
        { id: 'culture', label: '非遗志', n: '03' }, { id: 'craft', label: '匠人档案', n: '04' },
-       { id: 'cart', label: '购物袋', n: '05' }].map(function (it) {
+       { id: 'cart', label: '购物袋', n: '05' }, { id: 'orders', label: '我的订单', n: '06' }].map(function (it) {
         return '<a href="' + buildHash(it.id, {}) + '" onclick="closeDrawer()">' +
           '<span>' + it.label + '</span>' +
           '<span class="num" style="font-size:11px;color:var(--muted)">' + it.n + '</span></a>';
@@ -1085,6 +1091,81 @@ function pageSuccess() {
   '</div></main>';
 }
 
+/* ==================== 我的订单 ==================== */
+function pageOrders() {
+  const list = state.orders || [];
+  const head = '<div class="page-head">' +
+      '<div class="crumb"><button onclick="nav(\'home\')">首页</button><span class="sep">/</span><span>我的订单</span></div>' +
+      '<div class="page-title-row">' +
+        '<div class="sec-title-row" style="align-items:flex-end">' + sealChar('单', 40, 'outline', -5) +
+          '<h1 class="page-title"><small>MY ORDERS · ' + list.length + ' RECORDS</small>我的订单</h1></div>' +
+        '<p class="page-head-note">手作工期较长，订单状态以匠人排期为准。</p>' +
+      '</div>' +
+    '</div>';
+  if (!list.length) {
+    return '<main><div class="wrap">' + head +
+      '<div class="empty-state" style="margin:calc(var(--sec) * 0.7) 0 var(--sec)">' +
+        '<h3>还没有订单</h3><p>去甄选里看看，那些还在被双手做着的器物。</p>' +
+        '<button class="btn btn-primary" onclick="nav(\'shop\')">开始挑选 ' + svg('arrow', 15) + '</button>' +
+      '</div></div></main>';
+  }
+  const statusMeta = {
+    0: ['待支付', 'var(--xiang)'], 1: ['已支付', 'var(--accent)'], 2: ['已取消', 'var(--muted)'],
+    3: ['已发货', 'var(--accent)'], 4: ['已完成', 'var(--cinnabar)']
+  };
+  const cards = list.map(function (o) {
+    const st = statusMeta[o.status] || ['未知', 'var(--muted)'];
+    const items = (o.orderItems || []).map(function (it) {
+      return '<div class="cart-item" style="padding:14px 0;grid-template-columns:1fr auto">' +
+        '<div class="cart-item-main">' +
+          '<span class="cart-item-name" style="cursor:default">' + escapeHtml(it.itemName) + '</span>' +
+          '<span class="cart-item-spec">单价 ¥' + fmt(it.price) + ' · 数量 ' + it.quantity + '</span>' +
+        '</div>' +
+        '<div class="cart-item-price"><b>¥' + fmt(Number(it.price || 0) * Number(it.quantity || 0)) + '</b></div>' +
+      '</div>';
+    }).join('') || '<p style="color:var(--muted);font-size:12px;margin:10px 0">暂无订单明细</p>';
+    const actions = o.status === 0
+      ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' +
+          '<button class="btn btn-primary" onclick="payShopOrder(\'' + o.orderNo + '\')">立即支付</button>' +
+          '<button class="btn btn-line" onclick="cancelShopOrder(\'' + o.orderNo + '\')">取消订单</button>' +
+        '</div>'
+      : '';
+    return '<div class="cart-item" style="display:block;padding:20px 24px">' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">' +
+        '<div><span class="cart-item-craft">订单号</span>' +
+          '<span class="cart-item-name" style="cursor:default">' + escapeHtml(o.orderNo) + '</span></div>' +
+        '<span style="font-size:11px;letter-spacing:0.08em;color:' + st[1] + ';border:1px solid currentColor;padding:3px 10px">' + st[0] + '</span>' +
+      '</div>' +
+      '<div class="cart-item-spec" style="margin:6px 0 4px">下单时间：' + escapeHtml(o.createTime || '') +
+        '　收货：' + escapeHtml(o.receiver || '') + ' ' + escapeHtml(o.phone || '') + ' ' + escapeHtml(o.address || '') + '</div>' +
+      items +
+      '<div style="display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">' +
+        '<span style="font-size:12px;color:var(--muted)">订单金额</span>' +
+        '<b style="color:var(--cinnabar);font-size:16px">¥' + fmt(o.totalAmount) + '</b>' +
+      '</div>' + actions +
+    '</div>';
+  }).join('');
+  return '<main><div class="wrap">' + head + '<div class="cart-list" style="margin-bottom:var(--sec)">' + cards + '</div></div></main>';
+}
+
+window.payShopOrder = async function (orderNo) {
+  try {
+    await orderApi.pay(orderNo);
+    await loadOrders();
+    paint(true, true);
+    notify('支付成功');
+  } catch (e) { notify(e.message || '支付失败'); }
+};
+window.cancelShopOrder = async function (orderNo) {
+  if (!confirm('确定取消该订单？')) return;
+  try {
+    await orderApi.cancel(orderNo);
+    await loadOrders();
+    paint(true, true);
+    notify('订单已取消');
+  } catch (e) { notify(e.message || '取消失败'); }
+};
+
 /* ==================== 非遗志 ==================== */
 function pageCulture() {
   const timeline = [
@@ -1269,15 +1350,15 @@ function rememberItem(itemId, size, gift) {
   cartMeta[itemId] = { size: size, gift: gift };
   saveCartMeta(cartMeta);
 }
-function requireLogin() {
-  if (getToken()) return true;
+function requireLoginForAction() {
+  if (tokenValid()) return true;
   notify('请先登录后再加入购物袋');
-  setTimeout(function () { location.href = 'index.html'; }, 900);
+  setTimeout(function () { location.replace('index.html'); }, 900);
   return false;
 }
 
 window.quickAdd = async function (itemId) {
-  if (!requireLogin()) return;
+  if (!requireLoginForAction()) return;
   const p = productById(itemId);
   try {
     await cartApi.add(itemId, 1);
@@ -1289,7 +1370,7 @@ window.quickAdd = async function (itemId) {
 };
 
 window.addDetailToCart = async function () {
-  if (!requireLogin() || !detailCtx) return;
+  if (!requireLoginForAction() || !detailCtx) return;
   const p = productById(detailCtx.id);
   try {
     await cartApi.add(detailCtx.id, detailCtx.qty);
@@ -1301,7 +1382,7 @@ window.addDetailToCart = async function () {
 };
 
 window.buyNow = async function () {
-  if (!requireLogin() || !detailCtx) return;
+  if (!requireLoginForAction() || !detailCtx) return;
   try {
     await cartApi.add(detailCtx.id, detailCtx.qty);
     rememberItem(detailCtx.id, detailCtx.size, detailCtx.gift);
@@ -1442,6 +1523,7 @@ function pageHtml(view) {
     case 'shop': return pageShop();
     case 'product': return pageProduct();
     case 'cart': return pageCart();
+    case 'orders': return pageOrders();
     case 'checkout': return pageCheckout();
     case 'success': return pageSuccess();
     case 'culture': return pageCulture();
@@ -1496,10 +1578,12 @@ async function render() {
   }
 
   try {
-    if (!(state.products.length || state.categories.length) && view.route !== 'culture' && view.route !== 'craft') {
+    if (!(state.products.length || state.categories.length) &&
+        view.route !== 'culture' && view.route !== 'craft' && view.route !== 'orders') {
       await loadCatalog();
     }
     if (view.route === 'cart' || view.route === 'checkout') await loadCart();
+    if (view.route === 'orders') await loadOrders();
     if (view.route === 'product') await ensureDetail(view.params.id);
     paint(true, false);
     if (view.route === 'checkout' && !state.cart.length) { go('#/cart'); return; }
@@ -1512,6 +1596,14 @@ async function render() {
 
 /* ==================== 启动 ==================== */
 function bootShop() {
+  (function forbiddenNotice() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('forbidden') === '1') {
+      history.replaceState(null, '', location.pathname + location.hash);
+      setTimeout(function () { notify('无权限：管理控制台仅管理员可访问'); }, 300);
+    }
+  })();
+
   document.getElementById('searchForm').addEventListener('submit', function (e) {
     e.preventDefault();
     const q = document.getElementById('searchInput').value.trim();
@@ -1553,4 +1645,4 @@ function bootShop() {
   }).then(function () { render(); });
 }
 
-bootShop();
+if (requireLogin()) bootShop();

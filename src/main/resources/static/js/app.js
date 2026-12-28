@@ -3,9 +3,10 @@
  * 基于 hash 路由切换页面，菜单按角色（ADMIN / USER）区分
  * ===================================================== */
 
-if (!requireLogin()) throw new Error('未登录');
+/* 访问控制：后台控制台仅管理员可进入；未登录回登录页，普通用户回商城前台 */
+if (!requireAdminPage()) throw new Error('ACL_REDIRECT');
 
-const user = currentUser();
+const user = currentUser() || {};
 
 /* ---------------- 菜单配置 ---------------- */
 const FRONT_MENU = [
@@ -42,7 +43,7 @@ const ROUTES = {
 
 /* ---------------- 布局渲染 ---------------- */
 function renderMenu() {
-  const items = isAdmin() ? ADMIN_MENU : FRONT_MENU;
+  const items = ADMIN_MENU;
   const active = location.hash || defaultHash();
   let html = '';
   items.forEach(function (m) {
@@ -62,16 +63,14 @@ function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('collapsed');
 }
 
-function defaultHash() { return isAdmin() ? '#/admin/dashboard' : '#/dashboard'; }
+function defaultHash() { return '#/admin/dashboard'; }
 
 function router() {
   let hash = location.hash;
   if (!ROUTES[hash]) hash = defaultHash();
   const route = ROUTES[hash];
   if (route.admin && !isAdmin()) {
-    document.getElementById('content').innerHTML =
-      '<div class="card"><div class="empty">无权限访问：该功能仅管理员可用</div></div>';
-    document.getElementById('pageTitle').textContent = '无权限';
+    location.replace('shop.html?forbidden=1');
     return;
   }
   renderMenu();
