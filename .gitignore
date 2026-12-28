@@ -1,0 +1,16 @@
+target/
+.idea/
+*.iml
+.mvn/
+mvnw
+mvnw.cmd
+logs/
+# 仅忽略根目录运行期上传目录，保留 src/main/resources/upload/ 内置作品图片
+/upload/
+dist/
+.preview/
+generated-images/
+tmp-hash/
+_check.js
+# 实验七加固：真实凭据文件不得入库（模板 deploy/env.example 可提交）
+deploy/.env
