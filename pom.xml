@@ -13,7 +13,7 @@
     </parent>
 
     <groupId>com.nfmall</groupId>
-    <artifactId>struts-dome01</artifactId>
+    <artifactId>javaee-cd-2026-24110741095-cuiyue</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>war</packaging>
     <name>nf-mall</name>
