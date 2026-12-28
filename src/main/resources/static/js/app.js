@@ -390,10 +390,62 @@ async function cancelOrder(orderNo) {
 /* ================= 视图：后台管理 ================= */
 
 async function viewAdminDashboard() {
-  const [itemPage, orderPage, userPage] = await Promise.all([
-    adminApi.itemPage(1, 1), adminApi.orderPage(1, 1), adminApi.userPage(1, 1)
+  const [itemPage, orderPage, userPage, allItems, allOrders, categories] = await Promise.all([
+    adminApi.itemPage(1, 1), adminApi.orderPage(1, 1), adminApi.userPage(1, 1),
+    adminApi.itemPage(1, 100), adminApi.orderPage(1, 100), categoryApi.list()
   ]);
   const paid = await adminApi.orderPage(1, 1, 1);
+  const items = allItems.records || [];
+  const orders = allOrders.records || [];
+
+  // 作品分类分布（横向条形图，数据来自作品接口）
+  const catColors = ['#1F4A6B', '#AC3A2A', '#C5A05C', '#3F6B4A', '#7B8F6A', '#8AA487', '#2E3438'];
+  const catStats = categories.map(function (c, i) {
+    return {
+      name: c.name,
+      count: items.filter(function (it) { return it.categoryId === c.id; }).length,
+      color: catColors[i % catColors.length]
+    };
+  });
+  const maxCat = Math.max.apply(null, [1].concat(catStats.map(function (s) { return s.count; })));
+  const onSale = items.filter(function (it) { return it.status === 1; }).length;
+  const barRows = catStats.length ? catStats.map(function (s) {
+    const pct = Math.round(s.count / maxCat * 100);
+    return '<div class="bar-row"><span>' + escapeHtml(s.name) + '</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + s.color + '"></div></div>' +
+      '<b class="bar-num">' + s.count + '</b></div>';
+  }).join('') : '<div class="chart-empty">暂无分类数据</div>';
+
+  // 订单状态分布（SVG 环形图 + 图例，纯前端渲染，无外部图表库）
+  const statusDefs = [
+    [0, '待支付', '#C5A05C'], [1, '已支付', '#1F4A6B'], [2, '已取消', '#9A948A'],
+    [3, '已发货', '#3F6B4A'], [4, '已完成', '#AC3A2A']
+  ];
+  const orderStats = statusDefs.map(function (d) {
+    return { label: d[1], color: d[2], count: orders.filter(function (o) { return o.status === d[0]; }).length };
+  }).filter(function (s) { return s.count > 0; });
+  const totalShown = orderStats.reduce(function (a, s) { return a + s.count; }, 0);
+  const R = 52, C = 2 * Math.PI * R;
+  let acc = 0;
+  const ringSegs = orderStats.map(function (s) {
+    const len = totalShown ? C * s.count / totalShown : 0;
+    const seg = '<circle cx="68" cy="68" r="' + R + '" fill="none" stroke="' + s.color + '" stroke-width="16" ' +
+      'stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" ' +
+      'stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 68 68)"/>';
+    acc += len;
+    return seg;
+  }).join('');
+  const donut = '<svg viewBox="0 0 136 136" width="136" height="136" role="img" aria-label="订单状态分布环形图">' +
+    '<circle cx="68" cy="68" r="' + R + '" fill="none" stroke="rgba(27,26,22,.08)" stroke-width="16"/>' +
+    ringSegs +
+    '<text x="68" y="64" text-anchor="middle" font-size="24" font-family="Georgia,serif" fill="#1b1a16">' + orderPage.total + '</text>' +
+    '<text x="68" y="84" text-anchor="middle" font-size="10" letter-spacing="2" fill="#7a7469">订单总数</text></svg>';
+  const legend = orderStats.length ? orderStats.map(function (s) {
+    const pct = totalShown ? Math.round(s.count / totalShown * 100) : 0;
+    return '<div><span class="donut-dot" style="background:' + s.color + '"></span>' +
+      '<span>' + s.label + '</span><b>' + s.count + ' <em>' + pct + '%</em></b></div>';
+  }).join('') : '<div class="chart-empty">暂无订单数据</div>';
+
   return '<div class="page-intro">' +
     '<p class="eyebrow">Console</p>' +
     '<h2>经营概览</h2>' +
@@ -404,7 +456,16 @@ async function viewAdminDashboard() {
     '<div class="stat"><div class="stat-icon">订单</div><div class="num">' + orderPage.total + '</div><div class="label">订单总数</div></div>' +
     '<div class="stat"><div class="stat-icon">成交</div><div class="num">' + paid.total + '</div><div class="label">已支付订单</div></div>' +
     '<div class="stat"><div class="stat-icon">用户</div><div class="num">' + userPage.total + '</div><div class="label">注册用户</div></div>' +
-  '</div><div class="card"><h3>系统说明</h3>' +
+  '</div>' +
+  '<div class="chart-grid">' +
+    '<div class="chart-card"><h3>作品分类分布</h3>' +
+      '<p class="chart-sub">共 ' + items.length + ' 件作品 · 在售 ' + onSale + ' 件 / 下架 ' + (items.length - onSale) + ' 件</p>' +
+      barRows + '</div>' +
+    '<div class="chart-card"><h3>订单状态分布</h3>' +
+      '<p class="chart-sub">按订单状态统计（最多读取最近 100 条）</p>' +
+      '<div class="donut-wrap">' + donut + '<div class="donut-legend">' + legend + '</div></div></div>' +
+  '</div>' +
+  '<div class="card"><h3>系统说明</h3>' +
     '<p style="color:var(--muted);line-height:2">左侧「作品管理」可新增/编辑/上下架作品，「订单管理」可对已支付订单发货，' +
     '「用户管理」可启用或禁用账号。所有后台接口均需 ADMIN 角色。</p></div>';
 }
