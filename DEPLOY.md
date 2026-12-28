@@ -56,7 +56,7 @@ nfmall-project/
 若已有 `dist/nfmall-project.tar.gz` 中的预编译 `nfmall.war`，可跳过本节。
 
 ```powershell
-cd F:\IDEA\Java EE\struts-dome01
+cd F:\IDEA\Java EE\javaee-cd-2026-24110741095-cuiyue
 mvn -B clean package -DskipTests
 # 期望输出：BUILD SUCCESS，产物 target\nfmall.war（约 44 MB）
 ```
@@ -274,7 +274,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/nfmall/index.htm
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/index.html
 ```
 
-上下文路径由 `pom.xml` 的 `<finalName>nfmall</finalName>`（WAR 文件名）决定，固定为 `/nfmall`，既不是 `/`，也不是仓库名 `struts-dome01`。处理：访问 `http://<虚拟机IP>:8081/nfmall/index.html`；若 WAR 被改名，改回 `nfmall.war`。验证：`verify.sh` 第 5、7 组 PASS。
+上下文路径由 `pom.xml` 的 `<finalName>nfmall</finalName>`（WAR 文件名）决定，固定为 `/nfmall`，既不是 `/`，也不是仓库名 `javaee-cd-2026-24110741095-cuiyue`。处理：访问 `http://<虚拟机IP>:8081/nfmall/index.html`；若 WAR 被改名，改回 `nfmall.war`。验证：`verify.sh` 第 5、7 组 PASS。
 
 ### F6 Redis 连接拒绝（本仓库真实日志）
 
@@ -307,7 +307,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/index.html
 | 发布工程包 | `dist/nfmall-project.tar.gz` | 预编译 WAR + 全部部署脚本 | 被 `.gitignore` 忽略，未入库 |
 | `Dockerfile` / `docker-compose.yml` | — | 本方案未采用容器化，理由见实验七报告第 4 节部署决策说明 | 不适用 |
 
-> 当前远程 `origin` 为 `https://github.com/cy147123/struts-dome01.git`，仅有 1 次提交 `fe547af`。实验六已指出「clone 后 `DEPLOY.md` / `vm-setup.sh` / `dist` 均缺失」这一可复现性缺口；本实验新增的 `env.example`、`load-env.sh`、`verify.sh` 同样尚未推送。**实验八最终提交前必须把上表所有 `??` 文件一并 `git add` 并提交**，否则搭档克隆后仍无法按本文复现。
+> 实验七核查时点远程 `origin` 为 `https://github.com/cy147123/struts-dome01.git`（仅 1 次提交 `fe547af`），实验六已指出「clone 后 `DEPLOY.md` / `vm-setup.sh` / `dist` 均缺失」这一可复现性缺口。**课程设计迁移后当前 `origin` 已更新为 `https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue.git`，`DEPLOY.md`、部署脚本与全部必备文件均已提交入库**，可从新仓库干净克隆复现。
 
 > 说明：上表「当前 git 状态」是实验七核查时点的记录，保留作为问题溯源；**最新入库状态以第 15.5 节与 `git status --short` / `git ls-files` 为准**。
 
@@ -318,8 +318,8 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/index.html
 ### 15.1 起始命令与版本锚点（建议 2）
 
 ```bash
-git clone https://github.com/cy147123/struts-dome01.git
-cd struts-dome01
+git clone https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue.git
+cd javaee-cd-2026-24110741095-cuiyue
 git log -1 --format='%h %ad %s' --date=iso     # 记录本次部署对应的提交
 git status --short                             # 确认工作区干净
 ```
