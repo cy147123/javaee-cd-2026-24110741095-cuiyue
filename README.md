@@ -288,7 +288,7 @@ mvn test -Dtest=OrderServiceTest
 
 | 方向 | 结果 | 证据状态 |
 |---|---|---|
-| A 我部署搭档项目 | 本人环境的部署实证来自练习对象 `struts-dome01`（本仓库），非 IDE 访问返回 200；对 `struts-dkc` 仅完成线上只读核查与本机源码构建（`mvn -B clean package -DskipTests` → `tea-shop.war`，BUILD SUCCESS），**尚未实机部署**。 | 实验六报告 1.4 节、表 1-1、代码 1-1、图 9 |
+| A 我部署搭档项目 | 本人环境的部署实证来自练习对象 `struts-dome01`（原项目名，现对应本仓库 `javaee-cd-2026-24110741095-cuiyue`），非 IDE 访问返回 200；对 `struts-dkc` 仅完成线上只读核查与本机源码构建（`mvn -B clean package -DskipTests` → `tea-shop.war`，BUILD SUCCESS），**尚未实机部署**。 | 实验六报告 1.4 节、表 1-1、代码 1-1、图 9 |
 | B 搭档部署我的项目 | **未成功（证据未成立）**：搭档仓库上传的实验六 / 七报告使用 `partner-x`、`campus-book-exchange`、Docker Compose、Issue #12 等示例占位，且自注「示例稿按实际修改」，不能作为方向 B 证据。 | 实验七报告 1.2 节、表 1、表 2 P5、图 9 |
 
 方向 B 待补三类证据：① 搭档在其环境访问 `http://<VM_IP>:8081/nfmall/index.html` 的截图（地址栏 URL 可见）；② 本仓库的 issue 链接或搭档签名确认；③ 双方沟通记录。补齐后本节与实验七报告表 1 同步更新；本报告不虚构搭档信息，也不把示例稿中的「成功」结论计入双向部署确认。
