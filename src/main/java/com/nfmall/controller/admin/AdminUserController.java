@@ -5,6 +5,9 @@ import com.nfmall.common.result.Result;
 import com.nfmall.model.vo.UserVO;
 import com.nfmall.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+
+import javax.validation.constraints.Min;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -18,14 +21,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/admin/users")
 @RequiredArgsConstructor
+@Validated
 public class AdminUserController {
 
     private final UserService userService;
 
     /** 用户分页 */
     @GetMapping
-    public Result<IPage<UserVO>> page(@RequestParam(defaultValue = "1") long page,
-                                      @RequestParam(defaultValue = "10") long size) {
+    public Result<IPage<UserVO>> page(@RequestParam(defaultValue = "1") @Min(value = 1, message = "页码至少为1") long page,
+                                      @RequestParam(defaultValue = "10") @Min(value = 1, message = "每页条数至少为1") long size) {
         return Result.success(userService.page(page, size));
     }
 

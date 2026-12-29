@@ -2,6 +2,8 @@ package com.nfmall.model.query;
 
 import lombok.Data;
 
+import javax.validation.constraints.Min;
+
 /**
  * 订单查询条件
  */
@@ -17,7 +19,9 @@ public class OrderQuery {
     /** 订单号模糊 */
     private String orderNo;
 
+    @Min(value = 1, message = "页码至少为1")
     private long page = 1;
 
+    @Min(value = 1, message = "每页条数至少为1")
     private long size = 10;
 }

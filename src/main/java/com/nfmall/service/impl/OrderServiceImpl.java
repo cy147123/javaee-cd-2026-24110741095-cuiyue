@@ -89,9 +89,11 @@ public class OrderServiceImpl implements OrderService {
         } catch (BizException e) {
             // DB 扣减失败，回滚 Redis 预扣库存
             quantityMap.forEach((itemId, quantity) -> redisManager.restoreStock(itemId, quantity));
+            quantityMap.keySet().forEach(redisManager::evictItemDetail);
             throw e;
         } catch (Exception e) {
             quantityMap.forEach((itemId, quantity) -> redisManager.restoreStock(itemId, quantity));
+            quantityMap.keySet().forEach(redisManager::evictItemDetail);
             log.error("下单异常 orderNo={}", orderNo, e);
             throw new BizException("下单失败，请重试");
         }
@@ -143,6 +145,8 @@ public class OrderServiceImpl implements OrderService {
             orderItemMapper.insert(orderItem);
         }
         });
+        // DB 库存已变更，失效详情缓存，避免详情页库存与列表/数据库不一致
+        quantityMap.keySet().forEach(redisManager::evictItemDetail);
         log.info("订单创建成功 orderNo={}, userId={}", orderNo, userId);
     }
 
@@ -220,6 +224,7 @@ public class OrderServiceImpl implements OrderService {
             for (OrderItem orderItem : orderItems) {
                 itemMapper.restoreStock(orderItem.getItemId(), orderItem.getQuantity());
                 redisManager.restoreStock(orderItem.getItemId(), orderItem.getQuantity());
+                redisManager.evictItemDetail(orderItem.getItemId());
             }
         });
         mqProducer.cancelOrderCloseDelay(order.getOrderNo());

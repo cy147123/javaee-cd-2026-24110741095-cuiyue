@@ -34,8 +34,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ItemServiceImpl implements ItemService {
 
-    /** 作品详情缓存 key 前缀，缓存 30 分钟 */
-    private static final String DETAIL_CACHE_KEY = "cache:item:detail:";
+    /** 作品详情缓存时长（键前缀见 RedisManager.DETAIL_CACHE_KEY_PREFIX） */
     private static final long DETAIL_CACHE_SECONDS = 30 * 60;
 
     private final ItemMapper itemMapper;
@@ -76,7 +75,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     @SneakyThrows
     public ItemDetailVO detail(Long id) {
-        String key = DETAIL_CACHE_KEY + id;
+        String key = RedisManager.DETAIL_CACHE_KEY_PREFIX + id;
         String cached = redisManager.get(key);
         if (StringUtils.hasText(cached)) {
             return objectMapper.readValue(cached, ItemDetailVO.class);
@@ -127,7 +126,7 @@ public class ItemServiceImpl implements ItemService {
         if (entity.getStock() != null) {
             redisManager.initStock(entity.getId(), entity.getStock());
         }
-        redisManager.delete(DETAIL_CACHE_KEY + entity.getId());
+        redisManager.delete(RedisManager.DETAIL_CACHE_KEY_PREFIX + entity.getId());
     }
 
     @Override
@@ -138,7 +137,7 @@ public class ItemServiceImpl implements ItemService {
         }
         item.setStatus(status);
         itemMapper.updateById(item);
-        redisManager.delete(DETAIL_CACHE_KEY + id);
+        redisManager.delete(RedisManager.DETAIL_CACHE_KEY_PREFIX + id);
     }
 
     @Override
@@ -148,7 +147,7 @@ public class ItemServiceImpl implements ItemService {
             throw new BizException(ResultCode.ITEM_NOT_FOUND);
         }
         itemMapper.deleteById(id);
-        redisManager.delete(DETAIL_CACHE_KEY + id);
+        redisManager.delete(RedisManager.DETAIL_CACHE_KEY_PREFIX + id);
         redisManager.delete(RedisManager.STOCK_KEY_PREFIX + id);
     }
 }

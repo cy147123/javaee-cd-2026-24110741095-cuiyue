@@ -23,3 +23,4 @@ mybatis-plus:
 logging:
   level:
     com.nfmall: debug
+    io.lettuce.core.protocol.ConnectionWatchdog: error

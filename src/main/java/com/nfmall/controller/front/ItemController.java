@@ -6,6 +6,7 @@ import com.nfmall.model.query.ItemQuery;
 import com.nfmall.model.vo.ItemDetailVO;
 import com.nfmall.model.vo.ItemVO;
 import com.nfmall.service.ItemService;
+import javax.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +25,7 @@ public class ItemController {
 
     /** 作品分页列表：/api/items?categoryId=1&keyword=剪纸&page=1&size=10 */
     @GetMapping
-    public Result<IPage<ItemVO>> list(ItemQuery query) {
+    public Result<IPage<ItemVO>> list(@Valid ItemQuery query) {
         return Result.success(itemService.pageForFront(query));
     }
 

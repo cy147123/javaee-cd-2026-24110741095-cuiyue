@@ -28,6 +28,16 @@ public class RedisManager {
 
     public static final String STOCK_KEY_PREFIX = "stock:item:";
 
+    /** 商品详情缓存键前缀（与 ItemServiceImpl 共用，库存变动时须同步失效） */
+    public static final String DETAIL_CACHE_KEY_PREFIX = "cache:item:detail:";
+
+    /** 失效商品详情缓存，避免下单/取消/改库存后详情库存与数据库不一致 */
+    public void evictItemDetail(Long itemId) {
+        if (itemId != null) {
+            redisTemplate.delete(DETAIL_CACHE_KEY_PREFIX + itemId);
+        }
+    }
+
     /**
      * 预扣库存 Lua 脚本：存在库存且足够则扣减并返回 1；库存不存在 -1；库存不足 -2
      */

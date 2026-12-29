@@ -35,7 +35,7 @@ public class AdminItemController {
 
     /** 作品分页（含下架作品） */
     @GetMapping
-    public Result<IPage<ItemVO>> page(ItemQuery query) {
+    public Result<IPage<ItemVO>> page(@Valid ItemQuery query) {
         return Result.success(itemService.pageForAdmin(query));
     }
 

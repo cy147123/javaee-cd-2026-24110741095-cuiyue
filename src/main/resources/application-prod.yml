@@ -33,6 +33,8 @@ mybatis-plus:
 logging:
   level:
     com.nfmall: info
+    # Redis 停机时 Lettuce 重连 WARN 会反复刷屏，保留 ERROR 即可
+    io.lettuce.core.protocol.ConnectionWatchdog: error
   file:
     # 相对路径 = Tomcat 的 CATALINA_BASE/logs/，避免因 /var/log 无写权限导致启动失败
     name: ${LOG_DIR:logs}/nfmall.log

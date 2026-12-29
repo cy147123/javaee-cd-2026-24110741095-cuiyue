@@ -10,6 +10,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 
 /**
  * 全局异常处理器
@@ -51,6 +54,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public Result<Void> handleAccessDenied(AccessDeniedException e) {
         return Result.fail(ResultCode.FORBIDDEN);
+    }
+
+    /** 上传文件超过 spring.servlet.multipart.max-file-size（Spring 在参数解析阶段抛出） */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        log.warn("上传文件过大: {}", e.getMessage());
+        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "文件不能超过10MB");
+    }
+
+    /**
+     * Redis 不可用：返回明确提示，仅记录一行告警，避免每 10 秒打印完整堆栈。
+     * Lettuce 连接失败转换为 RedisConnectionFailureException，命令超时转换为 QueryTimeoutException。
+     */
+    @ExceptionHandler({RedisConnectionFailureException.class, QueryTimeoutException.class})
+    public Result<Void> handleRedisUnavailable(Exception e) {
+        log.warn("[Redis] 服务暂不可用，跳过堆栈打印: {}", e.getMessage());
+        return Result.fail(503, "服务暂不可用，请稍后重试");
     }
 
     /** 兜底 */

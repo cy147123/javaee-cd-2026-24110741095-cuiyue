@@ -5,6 +5,7 @@ import com.nfmall.common.result.Result;
 import com.nfmall.model.query.OrderQuery;
 import com.nfmall.model.vo.OrderVO;
 import com.nfmall.service.OrderService;
+import javax.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +25,7 @@ public class AdminOrderController {
 
     /** 订单分页 */
     @GetMapping
-    public Result<IPage<OrderVO>> page(OrderQuery query) {
+    public Result<IPage<OrderVO>> page(@Valid OrderQuery query) {
         return Result.success(orderService.pageForAdmin(query));
     }
 

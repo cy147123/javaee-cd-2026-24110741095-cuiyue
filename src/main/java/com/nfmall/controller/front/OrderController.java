@@ -38,7 +38,7 @@ public class OrderController {
 
     /** 我的订单分页 */
     @GetMapping
-    public Result<IPage<OrderVO>> myOrders(OrderQuery query) {
+    public Result<IPage<OrderVO>> myOrders(@Valid OrderQuery query) {
         return Result.success(orderService.pageForUser(UserContext.requireUserId(), query));
     }
 
