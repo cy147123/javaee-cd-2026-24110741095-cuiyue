@@ -69,14 +69,21 @@ else
     no "未安装 curl（无法做健康检查）"
 fi
 
-echo "--- 5. 健康检查接口 ---"
+echo "--- 5. 健康检查与访问控制 ---"
 if command -v curl >/dev/null 2>&1; then
+    CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 \
+            "$BASE/index.html" 2>/dev/null)"
+    if [ "$CODE" = "200" ]; then
+        ok "GET $BASE/index.html -> 200（登录页可访问）"
+    else
+        no "登录页异常（HTTP ${CODE:-无响应}，按 DEPLOY.md 第 10 节排查）"
+    fi
     CODE="$(curl -sS -o /tmp/nfmall_verify.json -w '%{http_code}' --max-time 5 \
             "$BASE/api/categories" 2>/dev/null)"
-    if [ "$CODE" = "200" ] && grep -q '"code":200' /tmp/nfmall_verify.json 2>/dev/null; then
-        ok "GET $BASE/api/categories -> 200 / code=200"
+    if [ "$CODE" = "401" ] && grep -q '"code":401' /tmp/nfmall_verify.json 2>/dev/null; then
+        ok "未登录 GET $BASE/api/categories -> 401 / code=401（访问控制生效）"
     else
-        no "分类接口异常（HTTP ${CODE:-无响应}，按 DEPLOY.md 第 10 节排查）"
+        no "未登录访问业务接口未按预期拦截（HTTP ${CODE:-无响应}）"
     fi
 fi
 

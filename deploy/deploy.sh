@@ -19,7 +19,8 @@ TOMCAT_HOME=${TOMCAT_HOME:-/opt/tomcat8}
 
 WAR_TARGET="$TOMCAT_HOME/webapps/nfmall.war"
 BACKUP_DIR="$TOMCAT_HOME/backup"
-HEALTH_URL="http://127.0.0.1:${APP_PORT}/nfmall/api/categories"
+# 全站需登录后才能访问业务接口，健康检查改用登录页（200 表示应用已就绪）
+HEALTH_URL="http://127.0.0.1:${APP_PORT}/nfmall/index.html"
 
 if [ ! -f "$WAR_SOURCE" ]; then
     echo "[错误] 找不到 war 包: $WAR_SOURCE"; exit 1
@@ -58,8 +59,8 @@ echo ">>> 4. 启动 Tomcat"
 echo ">>> 5. 健康检查（最长 60 秒）"
 for i in $(seq 1 30); do
     if curl -sf -o /dev/null "$HEALTH_URL"; then
-        echo ">>> 部署成功：http://${VM_IP:-<虚拟机IP>}:${APP_PORT}/nfmall"
-        echo "    后台接口：http://${VM_IP:-<虚拟机IP>}:${APP_PORT}/nfmall/api/categories"
+        echo ">>> 部署成功：http://${VM_IP:-<虚拟机IP>}:${APP_PORT}/nfmall/index.html"
+        echo "    登录入口：http://${VM_IP:-<虚拟机IP>}:${APP_PORT}/nfmall/index.html（未登录访问业务页面会自动跳转此处）"
         exit 0
     fi
     sleep 2

@@ -166,7 +166,8 @@ cd ~/nfmall-project && mvn -B clean package -DskipTests
 ### 6. 验证与回滚
 
 ```bash
-curl -fsS http://127.0.0.1:8081/nfmall/api/categories   # 返回 JSON 即启动成功
+curl -fsS http://127.0.0.1:8081/nfmall/index.html        # 返回登录页 HTML 即应用就绪
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/nfmall/api/categories  # 未登录应返回 401
 tail -100 $TOMCAT_HOME/logs/catalina.out
 # 回滚：
 cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war

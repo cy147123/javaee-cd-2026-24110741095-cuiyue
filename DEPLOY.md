@@ -154,11 +154,13 @@ TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/verify.sh
 ```
 
 ```bash
-# 9.1 健康检查（deploy.sh 内部使用同一 URL）
-curl -fsS http://127.0.0.1:8081/nfmall/api/categories
+# 9.1 健康检查（deploy.sh 内部使用同一 URL）：登录页 200 表示应用就绪
+curl -fsS http://127.0.0.1:8081/nfmall/index.html
 
-# 9.2 作品列表接口
-curl -fsS "http://127.0.0.1:8081/nfmall/api/items?page=1&size=6"
+# 9.2 未登录访问控制校验：业务接口应返回 401
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/nfmall/api/categories
+# 登录后携带 Bearer JWT 再查分类/作品：
+# curl -fsS -H "Authorization: Bearer <JWT>" "http://127.0.0.1:8081/nfmall/api/items?page=1&size=6"
 
 # 9.3 启动日志
 tail -100 $TOMCAT_HOME/logs/catalina.out
@@ -216,7 +218,7 @@ scp dist\nfmall-project.tar.gz <SSH_USER>@<VM_IP>:~/
 source deploy/load-env.sh
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/verify.sh
-curl -fsS http://127.0.0.1:8081/nfmall/api/categories
+curl -fsS http://127.0.0.1:8081/nfmall/index.html
 tail -100 $TOMCAT_HOME/logs/catalina.out
 # 浏览器（任意设备）
 # http://<VM_IP>:8081/nfmall/
