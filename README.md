@@ -94,6 +94,97 @@ src/main/java/com/nfmall
 4. 启动：IDEA 直接运行 `NfMallApplication`，或 `mvn spring-boot:run`。
 5. 初始账号（密码均为 `123456`）：`admin`（管理员）、`zhangsan`（普通用户）。
 
+## Redis 安装与配置指引
+
+### 1. Redis 在本项目中的作用
+
+Redis 不是可选组件：购物车、下单防超卖与自动关单均依赖它。默认连接本机 `127.0.0.1:6379`、库 `0`、无密码。
+
+| 功能 | 实现位置 | Redis 键 / 结构 |
+|---|---|---|
+| 购物车 | `CartServiceImpl` | Hash `cart:user:{userId}` |
+| 商品详情缓存 | `ItemServiceImpl` | String `cache:item:detail:{id}`（写/改/删作品时同步失效） |
+| 原子预扣库存 + 分布式锁 | `RedisManager`（Lua 脚本） | String `stock:item:{itemId}`、`lock:{key}` |
+| 下单幂等 | `IdempotentAspect`（SETNX） | String `idempotent:{userId}:{token}` |
+| 延迟关单队列 | `RedisManager` + `OrderCloseTask` | ZSet `mq:order:close:delay`（15 分钟超时） |
+
+> 序列化配置见 `src/main/java/com/nfmall/config/RedisConfig.java`：key 用 String，value 用带类型信息的 JSON。工程**没有** `application-redis.yml`，Redis 参数统一写在 `application-dev.yml` 与 `application-prod.yml` 中。
+
+### 2. Ubuntu 22.04 虚拟机安装与启动
+
+```bash
+sudo apt update
+sudo apt install -y redis-server
+sudo systemctl enable --now redis-server
+sudo systemctl status redis-server --no-pager
+redis-cli ping                    # 输出 PONG 表示正常
+```
+
+默认只监听 `127.0.0.1` 且 `protected-mode yes`，同机部署的 Tomcat 可直连，无需暴露到公网。若 `apt update` 因后台 `unattended-upgrades` 占用锁而长时间卡住，先 `Ctrl+C` 中断，执行 `sudo systemctl stop unattended-upgrades && sudo systemctl disable unattended-upgrades`，再重试。
+
+### 3. 可选：设置访问密码
+
+同机部署可不设密码；如需设置，编辑 `/etc/redis/redis.conf`：
+
+```conf
+requirepass your_redis_password
+```
+
+```bash
+sudo systemctl restart redis-server
+redis-cli -a your_redis_password ping   # 输出 PONG
+```
+
+> 若启用密码，`deploy/vm-setup.sh` 中的 `redis-cli ping` 未带 `-a` 会打印「Redis 未响应」警告，属脚本检查口径限制；以手动 `redis-cli -a ... ping` 结果为准，应用是否能连上以 Tomcat 日志为准。
+
+### 4. 项目配置项与环境变量映射
+
+`application-dev.yml` / `application-prod.yml` 中的占位符与环境变量一一对应：
+
+| 配置项 | 环境变量 | 默认值（prod） | 说明 |
+|---|---|---|---|
+| `spring.redis.host` | `REDIS_HOST` | `localhost` | Redis 地址 |
+| `spring.redis.port` | `REDIS_PORT` | `6379` | Redis 端口 |
+| `spring.redis.password` | `REDIS_PASSWORD` | 空 | 与 `requirepass` 一致；无密码留空 |
+| `spring.redis.database` | — | `0` | 数据库编号 |
+| `spring.redis.timeout` | — | `3000` | 连接超时（毫秒） |
+| `spring.redis.lettuce.pool.*` | — | `max-active: 8` / `max-idle: 4` / `min-idle: 1` | 连接池，依赖 `commons-pool2` |
+
+开发时（IDEA 直接运行 `NfMallApplication`，默认 dev profile）可在运行配置的 Environment variables 中填 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`；不改则使用本机默认 `localhost:6379` 无密码。
+
+### 5. 虚拟机外置 Tomcat 的注入方式
+
+推荐通过外置配置模板传入，避免把密码写进代码或 war：
+
+```bash
+cp deploy/env.example deploy/.env      # .env 已在 .gitignore 中，禁止提交
+# 编辑 deploy/.env：填写 REDIS_HOST / REDIS_PORT / REDIS_PASSWORD
+source deploy/load-env.sh              # 把 .env 变量导出到当前 shell
+TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
+```
+
+`deploy/setenv.sh` 会被安装到 `$TOMCAT_HOME/bin/setenv.sh`，其中已默认导出 `REDIS_HOST`、`REDIS_PORT`（`REDIS_PASSWORD` 从当前环境继承，未在其中写死）。**若 Redis 设置了密码**，为保证以后单独重启 Tomcat 也能生效，需在 `$TOMCAT_HOME/bin/setenv.sh` 中追加一行持久化：
+
+```bash
+export REDIS_PASSWORD='your_redis_password'
+```
+
+### 6. 运行期验证与常见故障
+
+```bash
+redis-cli ping                                     # PONG
+redis-cli keys 'cart:user:*'                       # 加购后出现购物车 Hash
+redis-cli zrange 'mq:order:close:delay' 0 -1       # 下单后出现延迟关单成员
+redis-cli info memory | grep used_memory_human     # 查看内存占用
+```
+
+| 现象 | 原因与处理 |
+|---|---|
+| `RedisConnectionFailureException: Connection refused` | Redis 未启动：`sudo systemctl start redis-server`；或 `REDIS_HOST/PORT` 与 Redis 实际监听不一致 |
+| `NOAUTH Authentication required` | Redis 开启了 `requirepass`，但未配置 `REDIS_PASSWORD`；按第 3、5 步补齐并重启 Tomcat |
+| 购物车/下单失败、页面报 500，MySQL 正常 | 先 `redis-cli ping`；Redis 不可用时 `OrderCloseTask` 仅告警不刷栈，但购物车与下单接口会失败 |
+| `spring.redis.lettuce.pool.*` 不生效 | 确认 `pom.xml` 含 `commons-pool2`（已内置 2.11.1） |
+
 ## 目标环境与兼容性对照
 
 依据虚拟机配置截图：**Ubuntu 22.04.1**（Linux 5.15.0-198-generic，amd64）、**OpenJDK 1.8.0_514**（`/usr/lib/jvm/java-8-openjdk-amd64/jre`）、**Apache Maven 3.8.8**（`/opt/apache-maven-3.8.8`）、`en_US` + UTF-8；外置 Tomcat 8.5、MySQL 8、Redis 同机部署。截图未给出内存/CPU，按 2~4GB / 2 核的保守配置处理（虚拟机内用 `free -h`、`nproc` 查看）。
@@ -138,6 +229,8 @@ sudo systemctl enable --now mysql redis-server
 # 确认 Tomcat 8.5 目录，例如 $TOMCAT_HOME
 ls $TOMCAT_HOME/bin/catalina.sh
 ```
+
+Redis 的安装、密码、配置项映射与故障排查详见上文「Redis 安装与配置指引」。
 
 ### 3. 一键初始化并启动（推荐）
 
