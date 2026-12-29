@@ -304,7 +304,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 2. **分布式锁**：加锁/释放锁均用 Lua 保证原子性，只能释放自己持有的锁。
 3. **延迟关单**：下单后发送延迟消息（Redis ZSet 模拟 MQ），15 分钟未支付自动取消并回补双端库存；另有数据库兜底扫描任务。
 4. **幂等防重**：`@Idempotent` 注解 + Redis SETNX，防止订单重复提交。
-5. **发货与物流**：后台发货在事务内更新订单状态并写入 `delivery_info`（快递公司、运单号、发货/签收状态），前台「我的订单」与 `/api/orders/{orderNo}/delivery` 仅可查看本人订单物流；不对接第三方快递实时轨迹（对应 FR-10 / UC-06 / TC-D01~D03）。
+5. **发货与物流**：后台发货在事务内更新订单状态并写入 `delivery_info`（快递公司、运单号、发货/签收状态），前台「我的订单」与 `/api/orders/{orderNo}/delivery` 可查看本人订单物流（对应 FR-10 / UC-06 / TC-D01~D03）。
 5. **统一响应/异常**：`Result<T>` + `@RestControllerAdvice` 全局异常。
 
 ## 前端界面（内置静态页面）
