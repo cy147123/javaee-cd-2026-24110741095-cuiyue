@@ -269,6 +269,23 @@ function portraitImg(name, alt) {
     'onerror="imgFallback(this)" data-fb="' + fb + '">';
 }
 
+/* 真实场景图：内置实拍优先，缺失时回退程序化纹样 */
+function sceneImg(path, alt, name, style, mode, cls) {
+  const url = assetUrl(path);
+  const fb = artwork(name, style, mode || 'wide');
+  return '<img src="' + url + '" alt="' + escapeHtml(alt || name) + '"' +
+    (cls ? ' class="' + cls + '"' : '') +
+    ' loading="lazy" onerror="imgFallback(this)" data-fb="' + fb + '">';
+}
+
+/* 非遗志「本期阅读」配图与文章一一对应 */
+const ARTICLE_IMAGES = [
+  '/upload/scene/dye-workshop.jpg',
+  '/upload/scene/taoci-studio.jpg',
+  '/upload/scene/piying-process.jpg'
+];
+const ARTICLE_SCENES = [SCENES.cloth, SCENES.bowl, SCENES.puppet];
+
 /* ==================== 状态 ==================== */
 const state = {
   categories: [],
@@ -566,7 +583,7 @@ function pageHome() {
         '<div class="reveal">' +
           '<div class="story-media-wrap">' +
             '<figure class="story-media" style="margin:0">' +
-              '<img src="' + artwork('染坊', SCENES.workshop, 'wide') + '" alt="挂满蓝印花布的工坊">' +
+              sceneImg('/upload/scene/dye-workshop.jpg', '挂满蓝印花布的工坊', '染坊', SCENES.workshop, 'wide') +
               '<figcaption>江苏南通 · 二甲镇染坊 / 摄于 2026 年春</figcaption></figure>' +
             titleSlip('非遗志', 'ISSUE 04', 'story-slip small') +
           '</div>' +
@@ -1191,7 +1208,7 @@ function pageCulture() {
           '</div>' +
         '</div>' +
         '<figure class="cult-cover" style="margin:clamp(36px,5vw,60px) 0 0">' +
-          '<img src="' + artwork('蓝印花布工坊', SCENES.workshop, 'wide') + '" alt="庭院工坊内晾晒的靛蓝布">' +
+          sceneImg('/upload/scene/dye-workshop.jpg', '庭院工坊内晾晒的靛蓝布', '蓝印花布工坊', SCENES.workshop, 'wide') +
           '<figcaption class="caption">江苏南通 · 二甲镇 · 蓝印花布工坊 / 2026</figcaption></figure>' +
       '</div></section>' +
 
@@ -1241,7 +1258,10 @@ function pageCulture() {
       sectionHead({ eyebrow: 'Reading', title: '本期阅读', action: '全部文章', onAction: "nav('culture')" }) +
       '<div class="album-grid article-album">' + ARTICLES.map(function (a, i) {
         return '<div class="album-page reveal" style="transition-delay:' + (i * 70) + 'ms">' +
-          '<div class="article-card-media"><img src="' + artwork(a.title.slice(0, 4), SCENES.cloth, 'wide') + '" alt="' + a.title + '"></div>' +
+          '<div class="article-card-media">' +
+            sceneImg(ARTICLE_IMAGES[i] || ARTICLE_IMAGES[0], a.title,
+              a.title.slice(0, 4), ARTICLE_SCENES[i] || SCENES.cloth, 'wide') +
+          '</div>' +
           '<div><div class="article-card-meta"><span>' + a.cat + '</span><span>' + a.date + '</span><span>' + a.read + '</span></div>' +
           '<h3>' + a.title + '</h3><p>' + a.excerpt + '</p></div></div>';
       }).join('') + '</div>' +
