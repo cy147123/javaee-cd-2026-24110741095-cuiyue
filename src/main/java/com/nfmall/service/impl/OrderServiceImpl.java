@@ -15,9 +15,11 @@ import com.nfmall.mapper.OrderItemMapper;
 import com.nfmall.mapper.OrderMapper;
 import com.nfmall.model.dto.OrderCreateDTO;
 import com.nfmall.model.dto.OrderItemDTO;
+import com.nfmall.model.dto.ShipDTO;
 import com.nfmall.model.query.OrderQuery;
 import com.nfmall.model.vo.OrderItemVO;
 import com.nfmall.model.vo.OrderVO;
+import com.nfmall.service.DeliveryService;
 import com.nfmall.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +55,7 @@ public class OrderServiceImpl implements OrderService {
     private final ItemMapper itemMapper;
     private final RedisManager redisManager;
     private final MqProducer mqProducer;
+    private final DeliveryService deliveryService;
     private final TransactionTemplate transactionTemplate;
 
     @Override
@@ -232,6 +235,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void ship(Long orderId) {
+        ship(orderId, null);
+    }
+
+    @Override
+    public void ship(Long orderId, ShipDTO dto) {
         NfOrder order = orderMapper.selectById(orderId);
         if (order == null) {
             throw new BizException(ResultCode.ORDER_NOT_FOUND);
@@ -239,8 +247,14 @@ public class OrderServiceImpl implements OrderService {
         if (!OrderStatus.PAID.getCode().equals(order.getStatus())) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(OrderStatus.SHIPPED.getCode());
-        orderMapper.updateById(order);
+        String carrier = dto == null ? null : dto.getCarrier();
+        String trackingNo = dto == null ? null : dto.getTrackingNo();
+        transactionTemplate.executeWithoutResult(status -> {
+            order.setStatus(OrderStatus.SHIPPED.getCode());
+            orderMapper.updateById(order);
+            deliveryService.create(order.getId(), order.getOrderNo(), carrier, trackingNo);
+        });
+        log.info("订单发货成功 orderNo={}, carrier={}", order.getOrderNo(), carrier);
     }
 
     @Override
@@ -273,6 +287,7 @@ public class OrderServiceImpl implements OrderService {
         OrderVO vo = new OrderVO();
         BeanUtils.copyProperties(order, vo);
         vo.setStatusDesc(describeStatus(order.getStatus()));
+        vo.setDelivery(deliveryService.getByOrderId(order.getId()));
         List<OrderItem> orderItems = orderItemMapper.selectList(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<OrderItem>()
                         .eq(OrderItem::getOrderId, order.getId()));

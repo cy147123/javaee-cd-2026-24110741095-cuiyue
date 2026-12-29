@@ -2,6 +2,7 @@ package com.nfmall.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.nfmall.model.dto.OrderCreateDTO;
+import com.nfmall.model.dto.ShipDTO;
 import com.nfmall.model.query.OrderQuery;
 import com.nfmall.model.vo.OrderVO;
 
@@ -28,8 +29,11 @@ public interface OrderService {
      */
     void closeOrder(String orderNo);
 
-    /** 后台发货 */
+    /** 后台发货（默认物流信息） */
     void ship(Long orderId);
+
+    /** 后台发货（可指定快递公司与运单号，并写入 delivery_info） */
+    void ship(Long orderId, ShipDTO dto);
 
     /** 用户订单分页 */
     IPage<OrderVO> pageForUser(Long userId, OrderQuery query);

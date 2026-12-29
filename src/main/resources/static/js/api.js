@@ -155,7 +155,8 @@ const adminApi = {
   itemDelete: (id) => request('admin/items/' + id, { method: 'DELETE' }),
   orderPage: (page, size, status) => request('admin/orders?page=' + (page || 1) + '&size=' + (size || 10) +
     (status != null && status !== '' ? '&status=' + status : '')),
-  orderShip: (id) => request('admin/orders/' + id + '/ship', { method: 'POST' }),
+  orderShip: (id, dto) => request('admin/orders/' + id + '/ship', { method: 'POST', body: dto || undefined }),
+  orderDelivery: (orderNo) => request('api/orders/' + encodeURIComponent(orderNo) + '/delivery'),
   userPage: (page, size) => request('admin/users?page=' + (page || 1) + '&size=' + (size || 10)),
   userChangeStatus: (id, status) => request('admin/users/' + id + '/status?status=' + status, { method: 'PUT' })
 };

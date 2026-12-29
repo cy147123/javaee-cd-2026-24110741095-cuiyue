@@ -588,17 +588,22 @@ async function viewAdminOrders() {
   });
   const rows = (res.records || []).map(function (o) {
     const detail = (o.orderItems || []).map(function (i) { return escapeHtml(i.itemName) + ' x' + i.quantity; }).join('，');
+    const delivery = o.delivery
+      ? escapeHtml(o.delivery.carrier) + '<br><span style="color:var(--muted);font-size:11px">' +
+          escapeHtml(o.delivery.trackingNo) + ' · ' + escapeHtml(o.delivery.statusDesc || '已发货') + '</span>'
+      : '<span style="color:var(--muted)">未发货</span>';
     return '<tr><td>' + o.orderNo + '</td><td>' + o.userId + '</td><td>' + escapeHtml(detail) + '</td>' +
       '<td>' + money(o.totalAmount) + '</td><td>' + statusTag(o.status) + '</td>' +
       '<td>' + escapeHtml(o.receiver || '') + ' ' + escapeHtml(o.phone || '') + '</td>' +
+      '<td>' + delivery + '</td>' +
       '<td>' + (o.status === 1 ? '<button class="btn sm primary" onclick="shipOrder(' + o.id + ')">发货</button>' : '-') + '</td></tr>';
   }).join('');
   return '<div class="card">' +
     '<div class="card-head"><h3>订单管理</h3></div>' +
     '<div class="toolbar"><select id="statusFilter" onchange="adminFilterOrder()">' +
       '<option value="">全部状态</option>' + statusOptions + '</select></div>' +
-    '<table><tr><th>订单号</th><th>用户ID</th><th>商品</th><th>金额</th><th>状态</th><th>收货信息</th><th>操作</th></tr>' +
-    (rows || '<tr><td colspan="7" class="empty">暂无订单</td></tr>') + '</table>' + pager(res) + '</div>';
+    '<table><tr><th>订单号</th><th>用户ID</th><th>商品</th><th>金额</th><th>状态</th><th>收货信息</th><th>物流信息</th><th>操作</th></tr>' +
+    (rows || '<tr><td colspan="8" class="empty">暂无订单</td></tr>') + '</table>' + pager(res) + '</div>';
 }
 
 function adminFilterOrder() {
@@ -606,7 +611,14 @@ function adminFilterOrder() {
   router();
 }
 async function shipOrder(id) {
-  try { await adminApi.orderShip(id); toast('发货成功', 'success'); router(); }
+  const carrier = window.prompt('快递公司（直接确定默认顺丰速运）', '顺丰速运');
+  if (carrier === null) return;
+  const trackingNo = window.prompt('运单号（留空自动生成）', '');
+  if (trackingNo === null) return;
+  const dto = {};
+  if (carrier.trim()) dto.carrier = carrier.trim();
+  if (trackingNo.trim()) dto.trackingNo = trackingNo.trim();
+  try { await adminApi.orderShip(id, dto); toast('发货成功，物流信息已生成', 'success'); router(); }
   catch (e) { toast(e.message, 'error'); }
 }
 

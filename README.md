@@ -285,6 +285,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | POST | /api/orders | 下单（@Idempotent 幂等，Redis 预扣库存） |
 | GET  | /api/orders | 我的订单 |
 | POST | /api/orders/{orderNo}/cancel | 取消订单 |
+| GET  | /api/orders/{orderNo}/delivery | 查询本人订单物流（未发货为 null） |
 | POST | /api/pay/{orderNo} | 模拟支付 |
 
 ### 后台 /admin（需 ADMIN 角色）
@@ -293,7 +294,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | POST/PUT/DELETE | /admin/items | 作品增删改 |
 | POST | /admin/items/upload | 图片上传 |
 | GET | /admin/orders | 订单分页 |
-| POST | /admin/orders/{id}/ship | 发货 |
+| POST | /admin/orders/{id}/ship | 发货（可选 `{carrier, trackingNo}`，写入 `delivery_info`） |
 | GET | /admin/users | 用户分页 |
 | PUT | /admin/users/{id}/status | 启用/禁用用户 |
 
@@ -303,6 +304,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 2. **分布式锁**：加锁/释放锁均用 Lua 保证原子性，只能释放自己持有的锁。
 3. **延迟关单**：下单后发送延迟消息（Redis ZSet 模拟 MQ），15 分钟未支付自动取消并回补双端库存；另有数据库兜底扫描任务。
 4. **幂等防重**：`@Idempotent` 注解 + Redis SETNX，防止订单重复提交。
+5. **发货与物流**：后台发货在事务内更新订单状态并写入 `delivery_info`（快递公司、运单号、发货/签收状态），前台「我的订单」与 `/api/orders/{orderNo}/delivery` 仅可查看本人订单物流；不对接第三方快递实时轨迹（对应 FR-10 / UC-06 / TC-D01~D03）。
 5. **统一响应/异常**：`Result<T>` + `@RestControllerAdvice` 全局异常。
 
 ## 前端界面（内置静态页面）

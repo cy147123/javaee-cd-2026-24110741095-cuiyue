@@ -1156,6 +1156,12 @@ function pageOrders() {
       '<div class="cart-item-spec" style="margin:6px 0 4px">下单时间：' + escapeHtml(o.createTime || '') +
         '　收货：' + escapeHtml(o.receiver || '') + ' ' + escapeHtml(o.phone || '') + ' ' + escapeHtml(o.address || '') + '</div>' +
       items +
+      (o.delivery
+        ? '<div style="margin-top:8px;padding:8px 12px;border-left:2px solid var(--accent);background:rgba(31,74,107,0.05);font-size:12px;color:var(--ink-soft)">' +
+            '<b>物流信息</b>　' + escapeHtml(o.delivery.carrier) + ' · 运单号 ' + escapeHtml(o.delivery.trackingNo) +
+            ' · ' + escapeHtml(o.delivery.statusDesc || '已发货') +
+            (o.delivery.shipTime ? ' · 发货时间 ' + escapeHtml(o.delivery.shipTime) : '') + '</div>'
+        : '') +
       '<div style="display:flex;justify-content:flex-end;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">' +
         '<span style="font-size:12px;color:var(--muted)">订单金额</span>' +
         '<b style="color:var(--cinnabar);font-size:16px">¥' + fmt(o.totalAmount) + '</b>' +

@@ -61,3 +61,8 @@ INSERT INTO order_item (id, order_id, item_id, item_name, image, price, quantity
 (4, 4, 4, '宜兴紫砂壶·西施壶',   '/upload/cover/zisha.jpg',    899.00, 1),
 (5, 4, 5, '景德镇青花瓷杯',      '/upload/cover/qinghua.jpg',  158.00, 1),
 (6, 5, 6, '陕西皮影摆件·穆桂英', '/upload/cover/piying.jpg',   268.00, 1);
+
+-- 物流信息（已发货订单 4 与已完成订单 5 各一条，status 1已发货 2已签收）
+INSERT INTO delivery_info (order_id, order_no, carrier, tracking_no, status, ship_time) VALUES
+(4, 'N20261225004', '顺丰速运', 'SF20261225001234', 1, '2026-12-25 15:30:00'),
+(5, 'N20261220005', '京东物流', 'JD20261220005678', 2, '2026-12-20 18:10:00');

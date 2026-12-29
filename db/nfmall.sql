@@ -85,6 +85,21 @@ CREATE TABLE IF NOT EXISTS order_item (
     KEY idx_order (order_id)
 ) COMMENT '订单明细';
 
+-- 物流信息表（发货时由后台生成，前台订单可查询）
+CREATE TABLE IF NOT EXISTS delivery_info (
+    id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id     BIGINT        NOT NULL COMMENT '订单ID',
+    order_no     VARCHAR(32)   NOT NULL COMMENT '订单号',
+    carrier      VARCHAR(64)   NOT NULL COMMENT '快递公司',
+    tracking_no  VARCHAR(64)   NOT NULL COMMENT '运单号',
+    status       TINYINT       NOT NULL DEFAULT 1 COMMENT '1已发货 2已签收',
+    ship_time    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发货时间',
+    create_time  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_order (order_id),
+    KEY idx_order_no (order_no)
+) COMMENT '物流信息';
+
 -- ============================ 初始数据 ============================
 INSERT INTO category (name, sort) VALUES
 ('剪纸艺术', 1), ('传统刺绣', 2), ('陶瓷紫砂', 3), ('皮影木偶', 4),

@@ -6,6 +6,7 @@ import com.nfmall.common.result.Result;
 import com.nfmall.common.utils.UserContext;
 import com.nfmall.model.dto.OrderCreateDTO;
 import com.nfmall.model.query.OrderQuery;
+import com.nfmall.model.vo.DeliveryVO;
 import com.nfmall.model.vo.OrderVO;
 import com.nfmall.service.OrderService;
 import javax.validation.Valid;
@@ -46,6 +47,12 @@ public class OrderController {
     @GetMapping("/{orderNo}")
     public Result<OrderVO> detail(@PathVariable String orderNo) {
         return Result.success(orderService.detail(orderNo, UserContext.requireUserId()));
+    }
+
+    /** 查询本人订单的物流信息（未发货返回 null，越权访问他人订单返回 403） */
+    @GetMapping("/{orderNo}/delivery")
+    public Result<DeliveryVO> delivery(@PathVariable String orderNo) {
+        return Result.success(orderService.detail(orderNo, UserContext.requireUserId()).getDelivery());
     }
 
     /** 取消订单 */

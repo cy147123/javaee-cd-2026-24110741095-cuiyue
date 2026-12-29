@@ -37,4 +37,7 @@ public class OrderVO {
 
     /** 订单明细 */
     private List<OrderItemVO> orderItems;
+
+    /** 物流信息（未发货为 null） */
+    private DeliveryVO delivery;
 }
