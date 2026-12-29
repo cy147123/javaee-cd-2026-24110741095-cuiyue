@@ -6,13 +6,14 @@
 -- 测试数据覆盖：
 --   category 6 条；user 3 条（status=0/1）；item 7 条（6 件在售 status=1 + 1 件下架 status=0）；
 --   nf_order 5 条（status=0 待支付 / 1 已支付 / 2 已取消 / 3 已发货 / 4 已完成）；
---   order_item 6 条（含一笔多明细订单）。
+--   order_item 6 条（含一笔多明细订单）；delivery_info 2 条（订单 4 已发货 / 订单 5 已签收）。
 -- 注意：脚本为 UTF-8 无 BOM，导入前请确认客户端连接字符集为 utf8mb4
 -- =====================================================
 SET NAMES utf8mb4;
 USE nf_mall;
 
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE delivery_info;
 TRUNCATE TABLE order_item;
 TRUNCATE TABLE nf_order;
 TRUNCATE TABLE item;
