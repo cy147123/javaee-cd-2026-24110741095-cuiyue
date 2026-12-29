@@ -12,10 +12,11 @@
 | 5 | 2026-12-28 | WorkBuddy | L2 | 迁移项目至课程设计仓库并补齐 `docs/` 规范文档 | 按四份课程设计文档与班级通知整理目录与文档要素 | 生成需求规格说明书、架构设计说明书、ADR、数据库设计说明书、接口清单、测试用例集、测试报告模板（实际文件位于 `docs/需求/`、`docs/设计/`、`docs/测试/` 与根目录 `DEPLOY.md`） | 已采纳并逐条核对：文档内容全部基于现有代码/表结构；题目编号与测试结果留待本人核实后补填，未编造 |
 | 6 | 2026-12-28 | WorkBuddy | L2 | 补充匠人肖像、修正月白色块、经营概览可视化 | 匠人档案无人物图、月白色块不可见、经营数据需要图表 | 新增 3 张匠人示意肖像与 `portraitImg()`；月白调整为 `#C6D9E2` 并增强色块边框；`viewAdminDashboard()` 增加分类条形图与订单状态环形图（纯 CSS/SVG） | 已采纳并截图验证；人物图为按虚构档案设定生成的示意肖像，答辩如实说明 |
 | 7 | 2026-12-28 | WorkBuddy | L2 | 统一访问控制：全站先登录、USER 禁入后台、ADMIN 可访前后台 | 审查登录校验、路由权限与角色判断漏洞并统一修复 | 发现 `shop.html` 无登录守卫、前台接口公开、`app.html` 仅前端判断、未认证响应为 HTTP 200；改为服务端页面网关（HttpOnly Cookie）+ 接口 Bearer 鉴权（HTTP 401/403）+ 前端过期/角色兜底；新增 `AuthCookies`、`WebRequestUtil`、`/api/auth/logout`、`AuthCookieTest`、前台 `#/orders` | 已采纳：curl 实测未登录页面 302、USER 访问 `app.html` 302 回前台、USER 调 `/admin/items` 403、Cookie 调接口 401、ADMIN 可访前后台；`AuthCookieTest` 2/2 通过 |
-| 8 | 2026-12-28 | WorkBuddy | L2 | 回应第 1 次教师评语：补齐测试数据并对齐数据库文档 | 核对 `db/reset-data.sql` 状态示例与 `docs/设计/数据库设计说明书.md` 字段说明 | 核实 Redis 购物车/BCrypt/RedisManager/OrderCloseTask/deploy 脚本/DEPLOY.md 在 `2252322` 均已存在；本轮补齐 `reset-data.sql` 各状态示例数据（禁用用户、下架作品、5 种订单状态与明细），修正 ER 图 `unit_price→price` 及缺失字段，明确无 `delivery_info` 表，并同步 `TC-I01/I02` | 已采纳：Python 校验 5 张表 INSERT 列名/值个数与 DDL 一致、UTF-8 无 BOM + LF；测试结果留待 MySQL/Redis 就绪后真实执行回填 |
+| 8 | 2026-12-28 | WorkBuddy | L2 | 回应第 1 次教师评语：补齐测试数据并对齐数据库文档 | 核对 `db/reset-data.sql` 状态示例与 `docs/设计/数据库设计说明书.md` 字段说明 | 核实 Redis 购物车/BCrypt/RedisManager/OrderCloseTask/deploy 脚本/DEPLOY.md 在 `2252322` 均已存在；本轮补齐 `reset-data.sql` 各状态示例数据（禁用用户、下架作品、5 种订单状态与明细），修正 ER 图 `unit_price→price` 及缺失字段，明确无 `delivery_info` 表，并同步 `TC-I01/I02` | 已采纳：Python 校验 5 张表 INSERT 列名/值个数与 DDL 一致、UTF-8 无 BOM + LF；虚拟机导入后状态分布核验通过 |
+| 9 | 2026-12-29 | WorkBuddy | L2 | 虚拟机实测并回填测试报告，修正部署健康检查口径 | 执行 JUnit、部署验证脚本与权限/数据冒烟脚本，记录真实结果 | `OrderServiceTest` 3/3 + `AuthCookieTest` 2/2 通过；`deploy/verify.sh` 由 FAIL=1 修正为 PASS=11 FAIL=0（登录页 200 + 未登录 401）；冒烟 16 项全符合预期；按真实结果回填 `docs/测试/测试报告.md`，未执行 20 条用例保留待执行 | 已采纳并修改：不预填未跑出的结论；缺陷回归率按真实 3/5=60% 登记，待补 BUG-01/02 的 UI 回归 |
 
 ## 未采纳/本人调整说明
 
 - 未采用 AI 建议的"一次性导入全部文件并压缩提交"方式：课程设计要求提交节奏与分支/PR 留痕，故按模块拆分提交。
-- 测试报告中的测试结果、题目编号、平台评语回应均保留待填状态，由本人执行与核对后填写，避免伪造数据。
+- 测试报告仅回填 2026-12-29 在虚拟机真实执行的结果；未执行的 20 条用例保留待执行状态，由本人后续补跑，避免伪造数据。
 - 所有 AI 生成的代码与文档均经本人阅读、修改与构建验证；答辩中可说明调用链与取舍理由。
