@@ -54,15 +54,13 @@
 
 ## 5. 本批补建 PR 清单
 
-（随各 PR 合并后回填编号、合并提交与日期）
-
-| PR | 分支 | 标题 | 改动摘要 | 状态 |
-|---|---|---|---|---|
-| 待回填 | `docs/pr-review-record` | docs(process): 新增 Pull Request 评审记录与工作流说明 | 新增本文件，记录 PR 流程、检查清单与既有分支合并历史 | 待合并 |
-| 待回填 | `docs/defense-checklist` | docs(defense): 新增答辩前彩排与应急检查清单 | 对照演示脚本整理答辩前环境、数据与流程检查项 | 计划中 |
-| 待回填 | `docs/ai-log-42` | docs(log): 记录第 42 条 AI 协作留痕并同步条数 | 追加 `AI_LOG.md` 第 42 条，同步各处条数表述 | 计划中 |
-| 待回填 | `docs/pr-trace-sync` | docs(process): 同步工程总结与 README 的 PR 留痕说明 | 更新总结报告、README 中 PR 状态与交付物表 | 计划中 |
-| 待回填 | `docs/pr-record-fill` | docs(process): 回填 PR 评审记录与遗留事项状态 | 回填各 PR 编号与合并提交，更新台账 O-06 等遗留登记 | 计划中 |
+| PR | 分支 | 标题 | 改动摘要（分支提交） | 合并提交 | 状态 |
+|---|---|---|---|---|---|
+| [#1](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/1) | `docs/pr-review-record` | docs(process): 新增 Pull Request 评审记录与工作流说明 | 新增本文件，记录 PR 流程、检查清单与既有分支合并历史（`33041ae`） | `45396e7` | 已合并 |
+| [#2](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/2) | `docs/defense-checklist` | docs(defense): 新增答辩前彩排与应急检查清单 | 新增 `docs/答辩/答辩前检查清单.md`：答辩前分时检查项、控时检查表、应急与彩排记录（`0924307`） | `63bacbe` | 已合并 |
+| [#3](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/3) | `docs/ai-log-42` | docs(log): 记录第 42 条 AI 协作留痕并同步条数 | 追加 `AI_LOG.md` 第 42 条，同步总结报告/AI 使用说明/演示脚本/PPT 条数 41→42（`abb9674`） | `9a8bd01` | 已合并 |
+| [#4](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/4) | `docs/doc-index-sync` | docs(process): 同步文档索引与交付物表中的新增过程材料 | README、总结报告过程回顾与附录 A、演示脚本补充新增文档入口（`861a53b`） | `0f91bf1` | 已合并 |
+| [#5](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/5) | `docs/pr-record-fill` | docs(process): 回填 PR 评审记录与遗留事项状态 | 回填本表与各处 PR 状态：总结报告不足表/附录 C、台账 O-06、中期检查 P-07 与遗留、架构评审遗留风险 | 随本 PR 合并生成（`git log --merges` 可查） | 随本 PR 合并关闭 |
 
 ## 6. 遗留说明
 

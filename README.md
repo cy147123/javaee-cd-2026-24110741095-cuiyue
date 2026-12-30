@@ -403,6 +403,7 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 | 里程碑与平台闭环 | 仓库标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0`；推送后在平台「版本更新提醒」提交阶段说明，并在「评语历史」逐条回应 |
 | 答辩材料 | 答辩 PPT（`docs/答辩/非遗文创电商平台答辩PPT.pptx`）、系统演示脚本（`docs/答辩/系统演示脚本.md`）、答辩前检查清单（`docs/答辩/答辩前检查清单.md`）、AI 使用说明（`docs/答辩/AI使用说明.md`）、工程总结报告（`docs/工程总结报告.md`） |
 | 过程台账 | 架构评审记录、中期检查一整改计划、评语整改台账、PR 评审记录（`docs/过程/`；三轮评语回应 32/32、闭环 32/32） |
+| 评审留痕 | GitHub PR #1~#5（`docs/pr-review-record`、`docs/defense-checklist`、`docs/ai-log-42`、`docs/doc-index-sync`、`docs/pr-record-fill`），记录与合并提交见 `docs/过程/PR评审记录.md` |
 
 版本标签与阶段对应（附注标签，见 `git tag -l -n1`）：
 
