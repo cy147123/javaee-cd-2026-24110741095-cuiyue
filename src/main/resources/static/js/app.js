@@ -113,8 +113,19 @@ function openModal(title, bodyHtml, onOk, okText) {
     '</div>';
   document.body.appendChild(mask);
   mask.addEventListener('click', function (e) { if (e.target === mask) mask.remove(); });
-  document.getElementById('modalOk').onclick = function () {
-    if (onOk(mask) !== false) mask.remove();
+  const okBtn = document.getElementById('modalOk');
+  okBtn.onclick = function () {
+    const result = onOk(mask);
+    if (result && typeof result.then === 'function') {
+      /* 异步提交（如保存/发货）：失败时不关闭弹窗，避免用户输入丢失 */
+      okBtn.disabled = true;
+      result.then(function (r) {
+        okBtn.disabled = false;
+        if (r !== false) mask.remove();
+      }, function () { okBtn.disabled = false; });
+    } else if (result !== false) {
+      mask.remove();
+    }
   };
 }
 
@@ -494,9 +505,15 @@ async function editItem(id) {
   const categories = await categoryApi.list();
   let item = { id: null, categoryId: categories[0] ? categories[0].id : '', name: '', description: '', price: '', stock: 1, coverImage: '', images: '', status: 1 };
   if (id) {
-    const res = await adminApi.itemPage(1, 100);
-    const found = (res.records || []).filter(function (i) { return i.id === id; })[0];
-    if (found) item = Object.assign(item, found);
+    try {
+      const d = await itemApi.detail(id);
+      item = Object.assign(item, d, {
+        images: Array.isArray(d.images) ? d.images.join(',') : (d.images || '')
+      });
+    } catch (e) {
+      toast(e.message || '作品信息加载失败', 'error');
+      return;
+    }
   }
   let options = '';
   categories.forEach(function (c) {
@@ -540,6 +557,10 @@ async function editItem(id) {
         status: +document.getElementById('f_status').value
       };
       if (!payload.name) { toast('请填写作品名称', 'error'); return false; }
+      if (!(payload.price > 0)) { toast('售价必须大于 0', 'error'); return false; }
+      if (!(payload.stock >= 0) || Math.floor(payload.stock) !== payload.stock) {
+        toast('库存需为不小于 0 的整数', 'error'); return false;
+      }
       try {
         if (id) await adminApi.itemUpdate(payload); else await adminApi.itemCreate(payload);
         toast('保存成功', 'success'); router();
@@ -602,16 +623,21 @@ function adminFilterOrder() {
   location.hash = '#/admin/orders?page=1&status=' + document.getElementById('statusFilter').value;
   router();
 }
-async function shipOrder(id) {
-  const carrier = window.prompt('快递公司（直接确定默认顺丰速运）', '顺丰速运');
-  if (carrier === null) return;
-  const trackingNo = window.prompt('运单号（留空自动生成）', '');
-  if (trackingNo === null) return;
-  const dto = {};
-  if (carrier.trim()) dto.carrier = carrier.trim();
-  if (trackingNo.trim()) dto.trackingNo = trackingNo.trim();
-  try { await adminApi.orderShip(id, dto); toast('发货成功，物流信息已生成', 'success'); router(); }
-  catch (e) { toast(e.message, 'error'); }
+function shipOrder(id) {
+  openModal('订单发货',
+    '<div class="form-item"><label>快递公司</label>' +
+      '<input id="shipCarrier" value="顺丰速运" placeholder="如：顺丰速运"></div>' +
+    '<div class="form-item" style="margin-bottom:0"><label>运单号（留空自动生成）</label>' +
+      '<input id="shipTrackingNo" placeholder="如：SF202612300001"></div>',
+    async function () {
+      const carrier = document.getElementById('shipCarrier').value.trim();
+      const trackingNo = document.getElementById('shipTrackingNo').value.trim();
+      const dto = {};
+      if (carrier) dto.carrier = carrier;
+      if (trackingNo) dto.trackingNo = trackingNo;
+      try { await adminApi.orderShip(id, dto); toast('发货成功，物流信息已生成', 'success'); router(); }
+      catch (e) { toast(e.message, 'error'); return false; }
+    }, '确认发货');
 }
 
 async function viewAdminUsers() {

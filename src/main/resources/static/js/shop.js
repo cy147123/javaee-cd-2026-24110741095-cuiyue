@@ -299,7 +299,25 @@ const state = {
 
 let shopState = null;
 let shopKey = '';
-let cartCoupon = { coupon: '', applied: 0, tried: false };
+const COUPON_STORAGE_KEY = 'shiyi_coupon_v1';
+const COUPON_CODE = 'SHIYI50';
+const COUPON_VALUE = 50;
+function loadCartCoupon() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(COUPON_STORAGE_KEY) || 'null');
+    if (c && typeof c.coupon === 'string') return { coupon: c.coupon, applied: Number(c.applied) || 0, tried: !!c.tried };
+  } catch (e) { /* ignore */ }
+  return { coupon: '', applied: 0, tried: false };
+}
+function saveCartCoupon() {
+  try { sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(cartCoupon)); } catch (e) { /* ignore */ }
+}
+/** 根据当前输入内容实时计算优惠金额，避免「输入框已改但优惠仍生效」的不一致 */
+function couponDiscount(subtotal) {
+  const code = (cartCoupon.coupon || '').trim().toUpperCase();
+  return code === COUPON_CODE ? Math.min(COUPON_VALUE, subtotal) : 0;
+}
+let cartCoupon = loadCartCoupon();
 let coState = null;
 /* 行政区划数据：四级树（省/市/区县/乡镇街道）按需加载一次，村居数据按省懒加载 */
 const regionData = { tree: null, treeLoading: null, villages: {}, villageLoading: {} };
@@ -944,7 +962,7 @@ function cartItemMeta(it) {
 
 function pageCart() {
   const subtotal = cartSubtotal();
-  const applied = cartCoupon.applied;
+  const applied = couponDiscount(subtotal);
   const total = Math.max(0, subtotal - applied);
   const count = cartCount();
 
@@ -1168,6 +1186,8 @@ function pageCheckout() {
   const f = coState.form;
   const e = coState.errors;
   const subtotal = cartSubtotal();
+  const applied = couponDiscount(subtotal);
+  const total = Math.max(0, subtotal - applied);
   const count = cartCount();
   const errStyle = 'style="font-size:10.5px;color:var(--cinnabar)"';
 
@@ -1219,8 +1239,9 @@ function pageCheckout() {
         '<h3>本单包含 · ' + count + ' 件</h3>' + mini +
         '<div class="summary-line" style="margin-top:10px"><span>商品小计</span><span class="val">¥' + fmt(subtotal) + '</span></div>' +
         '<div class="summary-line"><span>运费</span><span class="val">免</span></div>' +
-        '<div class="summary-total"><span>应付合计</span><b>¥' + fmt(subtotal) + '</b></div>' +
-        '<button class="btn btn-primary btn-block" type="submit" id="coSubmit" style="margin-top:12px">提交订单 · ¥' + fmt(subtotal) + '</button>' +
+        (applied > 0 ? '<div class="summary-line"><span>优惠（' + COUPON_CODE + '）</span><span class="val">− ¥' + fmt(applied) + '</span></div>' : '') +
+        '<div class="summary-total"><span>应付合计</span><b>¥' + fmt(total) + '</b></div>' +
+        '<button class="btn btn-primary btn-block" type="submit" id="coSubmit" style="margin-top:12px">提交订单 · ¥' + fmt(total) + '</button>' +
         '<p class="summary-foot">提交即表示同意《拾遗购买与定制条款》</p>' +
       '</aside>' +
     '</form>' +
@@ -1575,16 +1596,19 @@ window.removeCart = async function (itemId) {
 };
 window.cartCouponInput = function (v) {
   cartCoupon.coupon = v;
+  if (cartCoupon.applied > 0 || cartCoupon.tried) { cartCoupon.applied = 0; cartCoupon.tried = false; }
+  saveCartCoupon();
 };
 window.applyCoupon = function () {
   cartCoupon.tried = true;
-  if ((cartCoupon.coupon || '').trim().toUpperCase() === 'SHIYI50') {
-    cartCoupon.applied = 50;
-    notify('优惠码已生效，立减 ¥50');
+  if ((cartCoupon.coupon || '').trim().toUpperCase() === COUPON_CODE) {
+    cartCoupon.applied = Math.min(COUPON_VALUE, cartSubtotal());
+    notify('优惠码已生效，立减 ¥' + cartCoupon.applied);
   } else {
     cartCoupon.applied = 0;
-    notify('优惠码无效，试试 SHIYI50');
+    notify('优惠码无效，试试 ' + COUPON_CODE);
   }
+  saveCartCoupon();
   paint(true, true);
 };
 
@@ -1681,6 +1705,9 @@ window.submitCheckout = async function (e) {
 
   const btn = document.getElementById('coSubmit');
   if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  const subtotal = cartSubtotal();
+  const applied = couponDiscount(subtotal);
+  const total = Math.max(0, subtotal - applied);
   try {
     const dto = {
       items: state.cart.map(function (it) { return { itemId: it.itemId, quantity: it.quantity }; }),
@@ -1688,20 +1715,23 @@ window.submitCheckout = async function (e) {
       phone: f.phone.trim(),
       address: regionFullText(f) + ' ' + f.addr.trim()
     };
+    if (applied > 0) dto.couponCode = (cartCoupon.coupon || '').trim().toUpperCase();
     const order = await orderApi.create(dto, uuid());
     sessionStorage.setItem('shiyi_last_order', JSON.stringify({
-      code: (order && order.orderNo) || '', total: cartSubtotal(), count: cartCount(),
+      code: (order && order.orderNo) || '', total: total, count: cartCount(),
       name: f.name, pay: coState.pay
     }));
     try { await cartApi.clear(); } catch (err2) { /* ignore */ }
     Object.keys(cartMeta).forEach(function (k) { delete cartMeta[k]; });
     saveCartMeta(cartMeta);
+    cartCoupon = { coupon: '', applied: 0, tried: false };
+    saveCartCoupon();
     await loadCart();
     renderChrome('success');
     go('#/success');
   } catch (err3) {
     notify(err3.message || '下单失败');
-    if (btn) { btn.disabled = false; btn.textContent = '提交订单 · ¥' + fmt(cartSubtotal()); }
+    if (btn) { btn.disabled = false; btn.textContent = '提交订单 · ¥' + fmt(total); }
   }
 };
 
@@ -1750,7 +1780,10 @@ async function render() {
 
   /* 页面级状态复位（对应 React 组件卸载/挂载） */
   if (view.route !== lastRoute) {
-    if (view.route !== 'cart') cartCoupon = { coupon: '', applied: 0, tried: false };
+    if (view.route !== 'cart' && view.route !== 'checkout') {
+      cartCoupon = { coupon: '', applied: 0, tried: false };
+      saveCartCoupon();
+    }
     if (view.route === 'checkout' && lastRoute !== 'checkout') coState = defaultCheckout();
     lastRoute = view.route;
   }
