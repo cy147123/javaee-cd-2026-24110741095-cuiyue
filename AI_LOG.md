@@ -24,6 +24,7 @@
 | 17 | 2026-12-30 | WorkBuddy | L2 | 后台「作品浏览」详情改为跳转前台图文详情页 | 后台弹窗只有文字信息，缺少封面与工序/工坊/细节图 | `app.js` 的 `showItemDetail()` 改为跳转 `shop.html#/product/{id}`，复用前台完整图文详情；`app.html` 资源版本升 `?v=20261232` | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 | 18 | 2026-12-30 | WorkBuddy | L2 | 结算页「所在地区」改为省/市/区县/乡镇街道/村委会五级联动 | 原有下拉只有 5 个固定省市区选项，需按真实行政区划逐级选择到村居 | 引入公开行政区划数据（省市区街道四级树 `static/regions/pcas.json` 1.9MB，村居数据按省拆分 31 个文件共约 15MB，均按需懒加载）；`shop.js` 新增 `loadRegionTree/loadRegionVillages/renderRegionField`，支持唯一下级自动选中、无村居数据时手工填写、完整地址拼接；校验需选全五级，`SecurityConfig` 放行 `/regions/**`，`shop.html` 升 `?v=20261233` | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 | 19 | 2026-12-30 | WorkBuddy | L2 | 商品详情页增加库存与销量展示 | 详情页库存仅藏在默认折叠的「发货与定制」手风琴内，首屏看不到 | `shop.js` 的 `pageProduct()` 在首屏参数表新增「库存」「销量」两格，库存为 0 时显示「暂时缺货」；`shop.html` 升 `?v=20261234` | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
+| 20 | 2026-12-30 | WorkBuddy | L2 | 优化后台新增/编辑作品弹窗排版与控件尺寸 | 评语截图中弹窗标签与输入框同行混排、各框宽度不一、文本域错位 | `app.js` 的 `editItem()` 改为「分类/状态」「售价/库存」两列栅格 + 名称/封面/工艺介绍整行，补 placeholder；`console.css` 新增 `.form-item/.form-grid/.form-cover-row/.cover-preview` 统一 40px 高度、100% 宽度与边框样式，预览图固定 160×110，弹窗宽 560px 并适配窄屏 | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 
 ## 未采纳/本人调整说明
 

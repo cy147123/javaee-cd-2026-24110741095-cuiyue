@@ -503,23 +503,31 @@ async function editItem(id) {
     options += '<option value="' + c.id + '" ' + (item.categoryId == c.id ? 'selected' : '') + '>' + escapeHtml(c.name) + '</option>';
   });
   openModal(id ? '编辑作品（ID: ' + id + '）' : '新增作品',
-    '<div class="form-item"><label>分类</label><select id="f_categoryId">' + options + '</select></div>' +
-    '<div class="form-item"><label>作品名称</label><input id="f_name" value="' + escapeHtml(item.name) + '"></div>' +
-    '<div class="form-item"><label>售价</label><input id="f_price" type="number" step="0.01" value="' + item.price + '"></div>' +
-    '<div class="form-item"><label>库存</label><input id="f_stock" type="number" value="' + item.stock + '"></div>' +
+    '<div class="form-grid">' +
+      '<div class="form-item"><label>分类</label><select id="f_categoryId">' + options + '</select></div>' +
+      '<div class="form-item"><label>状态</label><select id="f_status">' +
+        '<option value="1" ' + (item.status === 1 ? 'selected' : '') + '>上架</option>' +
+        '<option value="0" ' + (item.status === 0 ? 'selected' : '') + '>下架</option></select></div>' +
+    '</div>' +
+    '<div class="form-item"><label>作品名称</label>' +
+      '<input id="f_name" placeholder="如：蔚县剪纸·窗花套装" value="' + escapeHtml(item.name) + '"></div>' +
+    '<div class="form-grid">' +
+      '<div class="form-item"><label>售价（元）</label>' +
+        '<input id="f_price" type="number" step="0.01" min="0" placeholder="0.00" value="' + item.price + '"></div>' +
+      '<div class="form-item"><label>库存（件）</label>' +
+        '<input id="f_stock" type="number" min="0" placeholder="1" value="' + item.stock + '"></div>' +
+    '</div>' +
     '<div class="form-item"><label>封面图（可选，支持 jpg/png/gif/webp，≤10MB）</label>' +
-      '<div style="display:flex;gap:8px;align-items:center">' +
-        '<input id="f_coverImage" value="' + escapeHtml(item.coverImage || '') + '" placeholder="可粘贴图片 URL 或点右侧按钮上传">' +
-        '<button class="btn" type="button" style="flex:0 0 auto" onclick="document.getElementById(\'f_coverFile\').click()">上传图片</button>' +
+      '<div class="form-cover-row">' +
+        '<input id="f_coverImage" value="' + escapeHtml(item.coverImage || '') + '" placeholder="粘贴图片 URL 或点击右侧上传">' +
+        '<button class="btn" type="button" onclick="document.getElementById(\'f_coverFile\').click()">上传图片</button>' +
       '</div>' +
       '<input type="file" id="f_coverFile" accept="image/*" style="display:none" onchange="previewCover(this)">' +
-      '<div id="coverPreview" style="margin-top:8px">' +
-        (item.coverImage ? '<img src="' + escapeHtml(assetUrl(item.coverImage)) + '" alt="封面预览" style="max-width:140px;max-height:100px;border-radius:8px;border:1px solid #ecebf1">' : '') +
+      '<div id="coverPreview" class="cover-preview">' +
+        (item.coverImage ? '<img class="cover-preview-img" src="' + escapeHtml(assetUrl(item.coverImage)) + '" alt="封面预览">' : '') +
       '</div></div>' +
-    '<div class="form-item"><label>状态</label><select id="f_status">' +
-      '<option value="1" ' + (item.status === 1 ? 'selected' : '') + '>上架</option>' +
-      '<option value="0" ' + (item.status === 0 ? 'selected' : '') + '>下架</option></select></div>' +
-    '<div class="form-item"><label>工艺介绍</label><textarea id="f_description" rows="3">' + escapeHtml(item.description || '') + '</textarea></div>',
+    '<div class="form-item"><label>工艺介绍</label>' +
+      '<textarea id="f_description" rows="4" placeholder="介绍作品的工艺、材质与故事">' + escapeHtml(item.description || '') + '</textarea></div>',
     async function () {
       const payload = {
         id: id || null,
@@ -544,8 +552,7 @@ function previewCover(input) {
   const file = input.files && input.files[0];
   if (!file) return;
   document.getElementById('coverPreview').innerHTML =
-    '<img src="' + URL.createObjectURL(file) + '" alt="封面预览" ' +
-    'style="max-width:140px;max-height:100px;border-radius:8px;border:1px solid #ecebf1">';
+    '<img class="cover-preview-img" src="' + URL.createObjectURL(file) + '" alt="封面预览">';
   uploadImage(file).then(function (url) {
     document.getElementById('f_coverImage').value = url;
     toast('封面上传成功', 'success');
