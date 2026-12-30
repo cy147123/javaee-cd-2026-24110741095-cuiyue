@@ -377,18 +377,15 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 - 六件种子作品均自带与商品信息相符的实拍风封面（打包在 war 内 `WEB-INF/classes/upload/cover/`，`/upload/**` 磁盘目录优先、classpath 兜底）；后台上传的新封面写入 `UPLOAD_DIR` 磁盘目录后自动生效
 - 详情页画廊的「制作现场 / 工坊」为按门类内置的场景图（`upload/scene/`），「细节 · 局部」为每件商品的特写图（`upload/detail/`，按封面文件名自动对应）；任一图片缺失时自动回退为程序化纹样
 
-## 单元测试
+## 单元测试与代码覆盖率
 
-`src/test/java/com/nfmall/OrderServiceTest.java` —— 并发扣减库存防超卖验证（需本地 MySQL/Redis 已启动）：
+`src/test/java/com/nfmall/` 共 12 个测试类 50 个用例（控制器、用户/作品/购物车/分类/物流服务、幂等切面、全局异常处理、JWT、关单任务与并发扣减）；其中 `OrderServiceTest` 需本地 MySQL/Redis 已启动，其余 47 个用例使用 Mockito 不依赖外部服务。
 
-```
-mvn test -Dtest=OrderServiceTest
-```
-
-`src/test/java/com/nfmall/AuthCookieTest.java` —— 登录/退出接口下发与清除页面访问 Cookie 的单元测试（无需数据库/Redis）：
-
-```
-mvn test -Dtest=AuthCookieTest
+```bash
+# 在虚拟机/本机（MySQL 与 Redis 已启动）一次跑完 50 个测试并生成 JaCoCo 报告
+DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
+# 报告入口：target/site/jacoco/index.html（同时生成 jacoco.xml / jacoco.csv）
+# 2026-12-30 虚拟机实测：Tests run: 50, Failures: 0, Errors: 0；行覆盖率 62.8%（641/1020）、指令 29.2%、分支 7.8%
 ```
 
 ## 课程设计过程与交付

@@ -45,6 +45,8 @@
 
 | 37 | 2026-12-30 | WorkBuddy | L2 | 在虚拟机实跑 JMeter 压力测试并回填报告 | 修正 JMX 跨线程组 token 传递后，在 Ubuntu 22.04 虚拟机用 JMeter 5.5 非 GUI 模式执行 100 线程并发下单 | 修复脚本：登录改 `SetupThreadGroup` 并将 `$.data.token` 写入 JMeter 全局属性供下单线程组使用，下单增加 `"code":200` 业务码断言；实测前 `db/reset-data.sql` + `redis-cli set stock:item:5 150`，执行 `jmeter -n -t ~/nfmall-pressure.jmx -l jtl -j log`，结果为 `summary = 101 in 00:00:02 = 45.6/s Avg: 835 Min: 118 Max: 1359 Err: 0 (0.00%)`；核对 `nf_order` 总数 105（新增 100 笔，`id>5`=100）、`item` id=5 库存 150→50、销量 8→108、`redis-cli get stock:item:5`=50，无超卖与负库存；试跑发现 JMX `Content-Type` 未带 charset 致压测单 receiver 显示 `????`，已补 `application/json;charset=UTF-8` 与 `HTTPSampler.contentEncoding=UTF-8`；测后重新导入种子数据并恢复 Redis 库存 | 已采纳：更新 `测试报告.md`（新增压力测试实测记录，TC-O05 补 JMX 实跑）、`测试用例集.md` TC-O05、`压力测试.jmx`；虚拟机目录为 scp 上传非 git 仓库，GitHub 在虚拟机不可达故用宿主机 scp 传脚本 |
 
+| 38 | 2026-12-30 | WorkBuddy | L2 | 接入 JaCoCo 并提升代码覆盖率 | 评语遗留项「未接入 JaCoCo（无代码行覆盖率百分比）」；首次接入仅 5 个测试行覆盖 19.2% 偏低，需补充测试 | `pom.xml` 接入 `jacoco-maven-plugin:0.8.11`（`prepare-agent` 排除 `io/lettuce/**` 避免 JDK8 下重复插桩告警，`report` 生成 HTML/XML/CSV 到 `target/site/jacoco/`）；新增 10 个测试类 45 个 Mockito 单元测试（控制器、用户/作品/购物车/分类/物流服务、幂等切面、全局异常处理、JWT、关单任务与 MqProducer），本机 47 个非 Redis 用例全部通过；虚拟机实测首次 5 个测试：指令 11.5%（1257/10944）、分支 1.3%（19/1432）、行 19.2%（178/925）；补齐后 `Tests run: 50, Failures: 0, Errors: 0`、`BUILD SUCCESS`，64 个类，指令 29.2%（3608/12338）、分支 7.8%（130/1672）、行 62.8%（641/1020）。期间遇到并处理：虚拟机源码为旧快照缺 `DeliveryVO`/`DeliveryInfo`（同步完整 `src` 解决）；scp 产生 `src/test/java/nfmall/` 与 `com/nfmall` 重复类（删除多余目录解决） | 已采纳：回填 `测试报告.md`（12 测试类 50 用例表与 JaCoCo 覆盖率小节）、`测试用例集.md`、`README.md`；本机 `JAVA_HOME=F://JDK8(run)//` 含括号致 Surefire fork 失败，仅影响本机，虚拟机正常 |
+
 ## 未采纳/本人调整说明
 
 - 未采用 AI 建议的"一次性导入全部文件并压缩提交"方式：课程设计要求提交节奏与分支/PR 留痕，故按模块拆分提交。
