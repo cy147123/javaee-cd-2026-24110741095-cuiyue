@@ -871,6 +871,9 @@ function pageProduct() {
                 (i > 0 ? '<span style="opacity:.4">·</span>' : '') +
                 '<i class="palette-dot" style="background:' + toneOf(n) + '"></i>' + n + '</span>';
             }).join('') + '</b></div>' +
+          '<div class="meta-cell"><span>库存</span><b' + (p.stock > 0 ? '' : ' style="color:var(--cinnabar)"') + '>' +
+            (p.stock > 0 ? p.stock + ' 件' : '暂时缺货') + '</b></div>' +
+          '<div class="meta-cell"><span>销量</span><b>' + (p.sales || 0) + ' 件</b></div>' +
         '</div>' +
 
         '<div class="opt-block"><div class="opt-label"><span>' + p.sizeLabel + '</span><b id="sizeNow">' + ctx.size + '</b></div>' +
