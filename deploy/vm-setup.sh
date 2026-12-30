@@ -11,10 +11,15 @@ set -e
 PKG_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SQL_INIT="$PKG_DIR/db/nfmall.sql"
 SQL_RESET="$PKG_DIR/db/reset-data.sql"
-WAR="$PKG_DIR/nfmall.war"
+SQL_DELIVERY="$PKG_DIR/db/add-delivery-info.sql"
+WAR=""
+if [ -f "$PKG_DIR/nfmall.war" ]; then
+    WAR="$PKG_DIR/nfmall.war"
+elif [ -f "$PKG_DIR/target/nfmall.war" ]; then
+    WAR="$PKG_DIR/target/nfmall.war"
+fi
 
 echo "==================== 1. 环境预检 ===================="
-[ -f "$WAR" ] || { echo "[错误] 缺少预编译 war：$WAR"; exit 1; }
 command -v java >/dev/null || { echo "[错误] 未找到 java"; exit 1; }
 JAVA_LINE="$(java -version 2>&1 | head -1)"
 echo "Java  : $JAVA_LINE"
@@ -25,8 +30,20 @@ esac
 if command -v mvn >/dev/null 2>&1; then
     echo "Maven : $(mvn -v 2>/dev/null | head -1)"
 else
-    echo "Maven : 未安装（使用包内预编译 war，无需 Maven）"
+    echo "Maven : 未安装（使用已有 war，无需 Maven）"
 fi
+if [ -z "$WAR" ]; then
+    if command -v mvn >/dev/null 2>&1; then
+        echo ">>> 未找到 war（根目录或 target/），尝试在虚拟机重新编译..."
+        (cd "$PKG_DIR" && mvn -B clean package -DskipTests)
+        [ -f "$PKG_DIR/target/nfmall.war" ] && WAR="$PKG_DIR/target/nfmall.war"
+    fi
+fi
+[ -n "$WAR" ] && [ -f "$WAR" ] || {
+    echo "[错误] 缺少 war：请先在宿主机执行 mvn -B clean package -DskipTests 并上传 target/nfmall.war，或在虚拟机安装 Maven 后重试"
+    exit 1
+}
+echo "WAR   : $WAR"
 echo "OS    : $(uname -srm)  内存: $(free -m | awk '/Mem:/{print $2" MB"}')  CPU: $(nproc) 核"
 
 # Tomcat 探测
@@ -61,6 +78,11 @@ if [ "${TABLES:-0}" -eq 0 ]; then
     mysql_exec < "$SQL_INIT"
 else
     echo ">>> 检测到已有 ${TABLES} 张表，跳过初始化（避免重复数据）"
+    DELIVERY_TABLE=$(mysql_exec -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='nf_mall' AND table_name='delivery_info'" 2>/dev/null || echo 0)
+    if [ "${DELIVERY_TABLE:-0}" -eq 0 ] && [ -f "$SQL_DELIVERY" ]; then
+        echo ">>> 旧库缺少 delivery_info 表，执行增量脚本 db/add-delivery-info.sql"
+        mysql_exec < "$SQL_DELIVERY"
+    fi
     if [ "${1:-}" = "--reset" ]; then
         echo ">>> --reset：重置数据"
         mysql_exec < "$SQL_RESET"

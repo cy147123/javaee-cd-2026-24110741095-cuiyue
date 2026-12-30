@@ -33,19 +33,20 @@ javaee-cd-2026-24110741095-cuiyue/
 ├── DEPLOY.md                        # 本部署说明
 ├── AI_LOG.md                        # AI 协作留痕
 ├── pom.xml                          # Spring Boot 2.7.18 / JDK 8 / WAR
-├── db/                              # 建库 / 建表 / 账号 / 种子数据
-│   ├── nfmall.sql
-│   └── reset-data.sql
+├── db/                              # 建库 / 建表 / 账号 / 种子数据 / 增量迁移
+│   ├── nfmall.sql                   # 全新环境：6 张表（含 delivery_info）+ 6 件种子作品
+│   ├── reset-data.sql               # 数据重置：6 分类/3 用户/7 作品/5 订单/2 物流
+│   └── add-delivery-info.sql        # 已部署旧库的增量迁移脚本（可重复执行）
 ├── docs/                            # 需求 / 设计 / 测试文档
-├── src/                             # 工程源码与静态资源、内置图片
+├── src/                             # 工程源码与静态资源、内置图片、static/regions 行政区划数据
 └── deploy/
-    ├── vm-setup.sh                  # 一键初始化（推荐入口）
+    ├── vm-setup.sh                  # 一键初始化（推荐入口，自动探测 war、补增量表）
     ├── deploy.sh                    # 备份 → 停启 Tomcat → 健康检查
     ├── setenv.sh                    # Tomcat 的 JDK8 / JVM / prod 参数
     ├── env.example                  # 配置模板：复制为 deploy/.env 后填写
     ├── load-env.sh                  # 配置加载器：source 后导出全部变量
-    ├── verify.sh                    # 部署后 7 项验证，输出 PASS/FAIL
-    └── upload-and-deploy.ps1        # Windows 宿主机辅助脚本
+    ├── verify.sh                    # 部署后 7 组验证（约 11 项），输出 PASS/FAIL
+    └── upload-and-deploy.ps1        # Windows 宿主机辅助脚本（需先填顶部 4 个变量）
 ```
 
 ## 3. 在宿主机构建 WAR（可选）
@@ -53,7 +54,7 @@ javaee-cd-2026-24110741095-cuiyue/
 ```powershell
 cd F:\IDEA\Java EE\javaee-cd-2026-24110741095-cuiyue
 mvn -B clean package -DskipTests
-# 期望输出：BUILD SUCCESS，产物 target\nfmall.war（约 44 MB）
+# 期望输出：BUILD SUCCESS，产物 target\nfmall.war（约 47 MB，随静态资源略有浮动）
 ```
 
 `pom.xml` 关键约定：`<packaging>war</packaging>`、`<finalName>nfmall</finalName>`；
@@ -73,6 +74,8 @@ cd javaee-cd-2026-24110741095-cuiyue
 ```bash
 chmod +x deploy/*.sh
 ```
+
+> 仓库不提交 `target/`。`deploy/vm-setup.sh` 会自动查找工程根目录的 `nfmall.war` 或 `target/nfmall.war`；两者都没有时，若虚拟机装有 Maven 会尝试自动 `mvn package`。否则请先在宿主机打包并把 `target/nfmall.war` 上传到虚拟机工程根目录（或直接走第 8 节「仅更新 WAR」的快捷路径）。
 
 ## 5. 虚拟机前置服务（一次性）
 
@@ -94,9 +97,9 @@ sudo mysql < db/nfmall.sql
 mysql -unfmall -pnfmall123 -e "USE nf_mall; SHOW TABLES; SELECT COUNT(*) FROM item;"
 ```
 
-`nfmall.sql` 会：以 `SET NAMES utf8mb4` 建 `nf_mall` 库；建 `category / item / user / nf_order / order_item` 五张表；
-创建应用账号 `nfmall/nfmall123` 并授权；写入 6 个分类、2 个账号（`admin`、`zhangsan`，密码均 `123456`，BCrypt 哈希）与 6 件种子作品。
-脚本使用 `CREATE TABLE IF NOT EXISTS`，`vm-setup.sh` 会先查 `information_schema.tables`，**仅在库为空时导入**，避免重复数据；需要重置用 `bash deploy/vm-setup.sh --reset`。
+`nfmall.sql` 会：以 `SET NAMES utf8mb4` 建 `nf_mall` 库；建 `category / item / user / nf_order / order_item / delivery_info` 六张表；
+创建应用账号 `nfmall/nfmall123` 并授权；写入 6 个分类、2 个账号（`admin`、`zhangsan`，密码均 `123456`，BCrypt 哈希）与 6 件种子作品；`reset-data.sql` 可重置为 6 分类 / 3 用户 / 7 作品 / 5 种状态订单 / 2 条物流示例。
+脚本使用 `CREATE TABLE IF NOT EXISTS`，`vm-setup.sh` 会先查 `information_schema.tables`，**仅在库为空时导入**，避免重复数据；检测到旧库缺少 `delivery_info` 时会自动补执行 `db/add-delivery-info.sql`；需要重置用 `bash deploy/vm-setup.sh --reset`（先补增量表再重置，避免 `TRUNCATE` 失败）。
 
 > 若 MySQL root 设置了密码，用 `DB_ADMIN_USER` / `DB_ADMIN_PASSWORD` 环境变量传入。
 > 应用连接串见 `application-prod.yml`：`jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/nf_mall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true`。
@@ -115,7 +118,7 @@ source deploy/load-env.sh            # 导出 TOMCAT_HOME / APP_PORT / DB_* / RE
 
 - `JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64`（避免系统默认 Java 11/17 造成字节码不兼容）；
 - `CATALINA_OPTS`：堆 `-Xms256m -Xmx${JVM_XMX:-1024m}`、G1、`-Djava.awt.headless=true`、`-Dfile.encoding=UTF-8`、`-Duser.timezone=GMT+8`、`-Dspring.profiles.active=prod`；
-- `SPRING_PROFILES_ACTIVE=prod` 与 `DB_USER` / `DB_PASSWORD` / `DB_HOST` / `DB_PORT` / `REDIS_HOST` / `REDIS_PORT`；
+- `SPRING_PROFILES_ACTIVE=prod` 与 `DB_USER` / `DB_PASSWORD` / `DB_HOST` / `DB_PORT` / `REDIS_HOST` / `REDIS_PORT`（`REDIS_PASSWORD` 按需注入，见 README「Redis 安装与配置指引」第 3、5 节）；
 - `LOG_DIR` / `UPLOAD_DIR` 指向 Tomcat 目录下的绝对路径，避免 `/var/log` 无写权限。
 
 生产环境务必覆盖 `JWT_SECRET`（`application.yml` 中的默认值仅用于开发，不要提交真实密钥）。所有 `.sh` / `.sql` 保持 **LF 行尾**，否则会出现 `/bin/bash^M: bad interpreter`。
@@ -127,14 +130,18 @@ cd ~/nfmall-project
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
 ```
 
-脚本依次执行：① 环境预检（war / java / mvn / OS / 内存 / CPU / 探测 Tomcat）→ ② MySQL 初始化（含幂等判断）→ ③ Redis `ping` 检查 → ④ 安装 `setenv.sh` → ⑤ 调用 `deploy.sh` 备份旧版、停 Tomcat、清理旧部署、复制 `nfmall.war` 到 `webapps/`、启动、最长 60 秒健康检查。
+脚本依次执行：① 环境预检（war / java / mvn / OS / 内存 / CPU / 探测 Tomcat，找不到 war 时按上文规则查找或编译）→ ② MySQL 初始化（含幂等判断，旧库自动补 `delivery_info`）→ ③ Redis `ping` 检查 → ④ 安装 `setenv.sh` → ⑤ 调用 `deploy.sh` 备份旧版、停 Tomcat、清理旧部署、复制 `nfmall.war` 到 `webapps/`、启动、最长 60 秒健康检查。
 
-仅更新 WAR 的快捷路径：
+仅更新 WAR 的快捷路径（日常迭代推荐，不需要重新初始化数据库）：
 
 ```bash
-scp nfmall.war <SSH_USER>@<VM_IP>:/tmp/nfmall.war
-ssh <SSH_USER>@<VM_IP> "cd ~/nfmall-project && TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/deploy.sh /tmp/nfmall.war"
+scp target/nfmall.war <SSH_USER>@<VM_IP>:/tmp/nfmall.war
+scp deploy/deploy.sh <SSH_USER>@<VM_IP>:/tmp/deploy.sh
+ssh <SSH_USER>@<VM_IP> "TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 VM_IP=<VM_IP> bash /tmp/deploy.sh /tmp/nfmall.war"
 ```
+
+（若虚拟机工程目录已同步最新 `deploy/deploy.sh`，也可简化为：
+`ssh <SSH_USER>@<VM_IP> "cd ~/nfmall-project && TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/deploy.sh /tmp/nfmall.war"`。）
 
 在虚拟机上重新编译（需可访问 Maven 仓库或已有 `~/.m2` 缓存）：
 
@@ -146,7 +153,7 @@ cd ~/nfmall-project && mvn -B clean package -DskipTests
 
 ## 9. 验证访问
 
-> **部署后验证脚本**。`deploy.sh` 原本只做单条 `curl` 健康检查，无法区分「端口不通 / 数据库没导 / Redis 没起 / WAR 没解压」。现提供 `deploy/verify.sh`，一次输出 7 组 PASS / FAIL 与退出码，可单条命令完成下面 9.1—9.4 的全部检查：
+> **部署后验证脚本**。`deploy.sh` 原本只做单条 `curl` 健康检查，无法区分「端口不通 / 数据库没导 / Redis 没起 / WAR 没解压」。现提供 `deploy/verify.sh`，按 7 组检查（配置模板与凭据、Tomcat 版本与进程、WAR 与上下文、端口监听、健康检查与访问控制、数据库与缓存、登录页）输出 PASS / FAIL 与退出码，可单条命令覆盖下面 9.1—9.4 的检查；全部通过时常见输出为 `PASS=11 FAIL=0`。
 
 ```bash
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/verify.sh
@@ -174,13 +181,14 @@ redis-cli ping        # 期望 PONG
 
 核心业务闭环验证顺序：
 
-1. `/nfmall/index.html` 用 `zhangsan / 123456` 登录，页面保存 JWT；
+1. `/nfmall/index.html` 用 `zhangsan / 123456` 登录，页面保存 JWT 并写入 `NF_TOKEN` 页面 Cookie；未登录直接访问 `shop.html` 应被 302 跳回登录页；
 2. `/nfmall/shop.html#/shop` 查看作品列表，按分类筛选、搜索；
-3. 进入作品详情，加入购物袋（超过库存会提示"库存不足"）；
-4. `#/checkout` 填写收货信息并提交订单（`@Idempotent` 防重复提交，Redis Lua 预扣库存 + DB `stock >= quantity` 兜底）；
-5. `#/success` 与"我的订单"看到新订单，状态为 `0 待支付`；
+3. 进入作品详情：首屏参数表可见「库存 / 销量」，画廊展示封面与工序/工坊/细节图；加入购物袋（超过库存会提示「库存不足」）；
+4. 打开购物袋，可输入优惠码 `SHIYI50`（立减 50 元，结算页同步抵扣）；点击去结算，填写收货人、手机号，所在地区按「省 / 市 / 区县 / 乡镇街道 / 村委会（社区）」五级选择并填写详细地址后提交订单（`@Idempotent` 防重复提交，Redis Lua 预扣库存 + DB `stock >= quantity` 兜底）；
+5. `#/success` 与「我的订单」看到新订单，状态为 `0 待支付`；
 6. 调用 `POST /nfmall/api/pay/{orderNo}` 模拟支付，状态变为 `1 已支付`；
-7. 15 分钟未支付的订单由延迟关单队列自动取消并回补库存。
+7. 用 `admin / 123456` 打开 `/nfmall/app.html#/admin/orders`，对已支付订单点击「发货」，可填写快递公司与运单号（留空默认顺丰并自动生成）；前台「我的订单」与 `GET /nfmall/api/orders/{orderNo}/delivery` 可看到物流信息；
+8. 15 分钟未支付的订单由延迟关单队列自动取消并回补库存。
 
 ## 10. 常见问题
 
@@ -188,6 +196,8 @@ redis-cli ping        # 期望 PONG
 |---|---|---|
 | 访问 404 | 上下文路径不是 `/` 或项目名全称 | 固定使用 `/nfmall`（由 WAR 文件名决定） |
 | 接口 500 / `Connection refused: localhost/127.0.0.1:6379` | Redis 未启动，购物车、库存预扣、幂等均不可用 | `sudo systemctl start redis-server`；`redis-cli ping` 应返回 `PONG` |
+| 详情页显示有库存，结算却提示「库存不足」 | Redis 预扣库存键 `stock:item:{id}` 缺失或过期（Redis 重启丢键 / 数据库重置） | 已修复（BUG-11）：应用启动时与下单预扣失败时都会按数据库库存重建；重启 Tomcat 即可重新同步 |
+| 结算页地区下拉加载失败 | 静态数据 `/regions/**` 未随 WAR 部署或被网关拦截 | 确认 `WEB-INF/classes/static/regions/pcas.json` 存在，并检查 `SecurityConfig` 放行 `/js/**`、`/regions/**` |
 | `Communications link failure` | MySQL 未启动，或 `DB_*` 账号与 `nfmall.sql` 不一致 | `sudo systemctl start mysql`；核对 `DB_USER/DB_PASSWORD`；确认 `db/nfmall.sql` 已导入 |
 | 中文乱码 | SQL 未以 utf8mb4 导入，或 JVM 编码不对 | 确认 `SET NAMES utf8mb4` 与 `-Dfile.encoding=UTF-8` |
 | 图片 404 | 上传目录未建立或映射失效 | `mkdir -p $TOMCAT_HOME/upload`，核对 `UPLOAD_DIR`；war 内置 `upload/` 可作兜底 |
@@ -210,11 +220,15 @@ TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/deploy.sh
 ## 12. 命令速查
 
 ```bash
-# 宿主机
+# 宿主机（打包并上传 WAR 与部署脚本）
 mvn -B clean package -DskipTests
-scp dist\nfmall-project.tar.gz <SSH_USER>@<VM_IP>:~/
+scp target/nfmall.war <SSH_USER>@<VM_IP>:/tmp/nfmall.war
+scp deploy/deploy.sh <SSH_USER>@<VM_IP>:/tmp/deploy.sh
 
-# 虚拟机
+# 虚拟机（仅更新 WAR）
+ssh <SSH_USER>@<VM_IP> "TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 VM_IP=<VM_IP> bash /tmp/deploy.sh /tmp/nfmall.war"
+
+# 虚拟机（首次或完整初始化）
 source deploy/load-env.sh
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
 TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/verify.sh
