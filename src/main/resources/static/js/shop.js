@@ -341,13 +341,7 @@ function productById(id) {
   return state.products.filter(function (p) { return p.id === n; })[0] || null;
 }
 
-/* 服务端封面地址（兼容 /nfmall 子上下文与根部署） */
-function assetUrl(path) {
-  if (!path) return '';
-  if (path.indexOf('data:') === 0 || path.indexOf('http') === 0) return path;
-  const base = location.pathname.replace(/\/[^/]*$/, '');
-  return path.charAt(0) === '/' ? base + path : base + '/' + path;
-}
+/* 服务端封面地址见 api.js 中的 assetUrl */
 
 /* 封面加载失败时回退到程序化纹样 */
 window.imgFallback = function (el) {

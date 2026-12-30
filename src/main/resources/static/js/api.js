@@ -162,6 +162,13 @@ const adminApi = {
 };
 
 /* ==================== 工具函数 ==================== */
+/* 服务端资源地址（兼容 /nfmall 子上下文与根部署） */
+function assetUrl(path) {
+  if (!path) return '';
+  if (path.indexOf('data:') === 0 || path.indexOf('http') === 0) return path;
+  const base = location.pathname.replace(/\/[^/]*$/, '');
+  return path.charAt(0) === '/' ? base + path : base + '/' + path;
+}
 function escapeHtml(str) {
   if (str == null) return '';
   return String(str).replace(/[&<>"']/g, function (c) {
