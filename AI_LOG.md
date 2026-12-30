@@ -28,6 +28,7 @@
 | 21 | 2026-12-30 | WorkBuddy | L2 | 统一「作品管理」与「作品浏览」工具栏控件尺寸与样式 | 两处搜索框、分类下拉、查询按钮高度与边框不一致，查询按钮样式也不统一 | `console.css` 为 `.toolbar input/select/.query-btn` 统一 240×42、白底、1px 边框与聚焦样式；`app.js` 将作品管理查询按钮也设为 `btn primary query-btn` | 已采纳：两项目同步、`app.html` 升 `?v=20261236`、`mvn clean package` 通过 |
 | 22 | 2026-12-30 | WorkBuddy | L2 | 排查并修复「详情显示有库存、结算提示库存不足」 | 详情页显示库存 150，但结算提交时报【蔚县剪纸·窗花套装】库存不足 | 定位 Redis 预扣库存键 `stock:item:{id}` 仅在新增/修改作品时写入，Redis 重启丢键或数据库重置后键缺失/过期，Lua 直接判定不足；`ItemServiceImpl` 启动时按数据库同步全部库存到 Redis，`OrderServiceImpl.createOrder` 预扣失败时按数据库库存重建后重试一次，仍不足才报错 | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 | 23 | 2026-12-30 | WorkBuddy | L2 | 全面自查界面尺寸与业务逻辑并修复发现的问题 | 检查按钮/输入框尺寸、弹窗与表单交互、下单金额、发货参数、状态校验等 | ①优惠码 `SHIYI50` 此前仅购物车展示减 50、结算与订单未实际抵扣且切换页面即丢失：改为 `couponCode` 随下单提交、服务端按立减 50 元落库，购物车/结算页金额一致并用 sessionStorage 保留；②发货弹窗由 `window.prompt` 改为表单弹窗，`ShipDTO` 去掉 `@NotBlank` 以支持留空自动生成运单号；③`openModal` 支持异步 `onOk`，保存/发货失败不再关闭弹窗丢失输入；④编辑作品改用详情接口加载（不受 100 条分页限制）并增加售价/库存前端校验；⑤作品/用户上下架与启停状态仅允许 0/1，禁止管理员禁用当前账号；⑥`ItemSaveDTO.stock` 增加 `@Min(0)`；⑦两页静态资源版本升 `?v=20261237` | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
+| 24 | 2026-12-30 | WorkBuddy | L2 | 核对 README 与课程要求、工程实际的一致性 | 复查 README 是否补齐配置示例、目录/包结构与实际一致、统计口径是否最新 | 修正缺陷回归率 10/10→11/11；补充 `db/add-delivery-info.sql`、`static/regions/`、`common/utils` 与 `config` 实际包结构、`DeliveryInfo`/`DeliveryVO` 等说明；更新优惠码（服务端同额抵扣）、详情库存展示、访问控制放行 `/regions/**`、核心设计编号与「分支与提交规范」小节 | 已采纳：仅文档修改，两项目同步并推送 |
 
 ## 未采纳/本人调整说明
 

@@ -42,17 +42,19 @@ javaee-cd-2026-24110741095-cuiyue/
 ├── DEPLOY.md                   # 完整复现与故障排查手册
 ├── AI_LOG.md                   # AI 协作留痕（时间/工具/目的/提示要点/采纳与修改）
 ├── pom.xml                     # Maven 构建（JDK 8 / Spring Boot 2.7.18 / WAR）
-├── db/                         # 建库脚本与初始化数据脚本
-│   ├── nfmall.sql              # 建库、建表、账号与 6 件种子作品
-│   └── reset-data.sql          # 数据重置
+├── db/                         # 建库脚本、数据重置脚本与增量迁移脚本
+│   ├── nfmall.sql              # 建库、建表、账号与种子作品（含 delivery_info 表）
+│   ├── reset-data.sql          # 数据重置（6 分类/3 用户/7 作品/5 订单/2 物流）
+│   └── add-delivery-info.sql   # 已部署旧库的增量迁移脚本（可重复执行）
 ├── docs/
-│   ├── 需求/                   # 需求规格说明书、用例模型
+│   ├── 需求/                   # 需求规格说明书、用例描述
 │   ├── 设计/                   # 架构设计、数据库设计、接口清单、ADR
-│   └── 测试/                   # 测试用例集、测试报告、缺陷登记
+│   └── 测试/                   # 测试用例集、测试报告、安全自查表
 ├── deploy/                     # 一键初始化、部署、验证与配置模板
 ├── src/
 │   ├── main/java/com/nfmall/   # 分层源码
 │   ├── main/resources/         # 配置、Mapper、静态页面、内置图片
+│   │   └── static/regions/     # 行政区划数据（省市区县街道 + 分省村居，结算页按需加载）
 │   └── test/java/              # 单元测试与并发测试
 └── .gitignore                  # 排除编译产物、IDE、本地配置与密钥
 ```
@@ -68,29 +70,30 @@ src/main/java/com/nfmall
 │   ├── result                  # Result.java 统一响应体
 │   ├── annotation              # @Idempotent 幂等注解
 │   ├── aspect                  # IdempotentAspect
-│   └── utils                   # JwtUtil, RedisUtil, UserContext
+│   ├── constant                # OrderStatus, ResultCode（上）
+│   └── utils                   # JwtUtil, RedisUtil, UserContext, AuthCookies, WebRequestUtil, JacksonUtil
 ├── config                      # 配置类模块
 │   ├── MybatisPlusConfig       # 分页插件、乐观锁插件
 │   ├── RedisConfig             # Redis 序列化配置
 │   ├── WebMvcConfig            # 跨域、上传资源映射
 │   ├── SecurityConfig          # Spring Security 权限配置
-│   └── JwtAuthenticationFilter # JWT 认证过滤器
+│   └── JwtAuthenticationFilter # JWT 认证过滤器（Cookie 页面网关 + Bearer 接口鉴权）
 ├── controller
 │   ├── front                   # 前台 API (/api/**)
 │   └── admin                   # 后台 API (/admin/**)
-├── service / service.impl      # 业务逻辑层
-├── manager                     # 通用能力层：RedisManager(防超卖Lua)、MqProducer(延迟关单)、OssManager(上传)
+├── service / service.impl      # 业务逻辑层（含 ItemService、OrderService、CartService、DeliveryService、UserService）
+├── manager                     # 通用能力层：RedisManager(防超卖Lua/锁/延迟队列)、MqProducer(延迟关单)、OssManager(上传)
 ├── task                        # OrderCloseTask 订单自动关单
-├── mapper                      # 数据访问层
-├── entity                      # 数据库实体（PO）
-└── model                       # dto / vo / query
+├── mapper                      # 数据访问层（含 DeliveryInfoMapper）
+├── entity                      # 数据库实体（PO，含 DeliveryInfo）
+└── model                       # dto（含 ShipDTO）/ vo（含 DeliveryVO）/ query
 ```
 
 ## 快速开始（本地开发）
 
 1. 安装并启动 MySQL 8 与 Redis。
-2. 执行数据库脚本：`db/nfmall.sql`
-3. 修改 `application-dev.yml` 中的数据库/Redis 账号密码。
+2. 执行数据库脚本：`db/nfmall.sql`（全新环境自带 `delivery_info` 表）；已部署旧库只需补执行一次 `db/add-delivery-info.sql`。
+3. 修改 `application-dev.yml` 中的数据库/Redis 账号密码（也可用环境变量 `DB_*`、`REDIS_*` 覆盖，见下方「Redis 安装与配置指引」）。
 4. 启动：IDEA 直接运行 `NfMallApplication`，或 `mvn spring-boot:run`。
 5. 初始账号（密码均为 `123456`）：`admin`（管理员）、`zhangsan`（普通用户）。
 
@@ -311,7 +314,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | GET  | /api/items/{id} | 作品详情（Redis 缓存） |
 | GET  | /api/categories | 分类列表 |
 | GET/POST/PUT/DELETE | /api/cart | 购物车（需登录） |
-| POST | /api/orders | 下单（@Idempotent 幂等，Redis 预扣库存） |
+| POST | /api/orders | 下单（`@Idempotent` 幂等，Redis 预扣库存，可选 `couponCode`：`SHIYI50` 立减 50 元） |
 | GET  | /api/orders | 我的订单 |
 | POST | /api/orders/{orderNo}/cancel | 取消订单 |
 | GET  | /api/orders/{orderNo}/delivery | 查询本人订单物流（未发货为 null） |
@@ -334,7 +337,8 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 3. **延迟关单**：下单后发送延迟消息（Redis ZSet 模拟 MQ），15 分钟未支付自动取消并回补双端库存；另有数据库兜底扫描任务。
 4. **幂等防重**：`@Idempotent` 注解 + Redis SETNX，防止订单重复提交。
 5. **发货与物流**：后台发货在事务内更新订单状态并写入 `delivery_info`（快递公司、运单号、发货/签收状态），前台「我的订单」与 `/api/orders/{orderNo}/delivery` 可查看本人订单物流（对应 FR-10 / UC-06 / TC-D01~D03）。
-5. **统一响应/异常**：`Result<T>` + `@RestControllerAdvice` 全局异常。
+6. **统一响应/异常**：`Result<T>` + `@RestControllerAdvice` 全局异常（上传超限 400、Redis 不可用 503、参数校验 400、越权 403）。
+7. **库存与数据一致性**：Redis 预扣库存键缺失或过期时自动按数据库库存重建（启动时全量同步 + 下单时兜底重试）；下单/取消/改库存后同步失效详情缓存，避免页面与数据库库存不一致。
 
 ## 前端界面（内置静态页面）
 
@@ -347,7 +351,7 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 | 商城前台 | `/nfmall/shop.html` | 需登录；首页 / 甄选 / 商品详情 / 购物袋 / 我的订单 / 结算 / 非遗志 / 匠人档案（hash 路由） |
 | 管理控制台 | `/nfmall/app.html` | 仅 ADMIN 可访问（USER 访问自动跳回 `shop.html?forbidden=1`）；侧边菜单栏 + 顶部导航栏 + 主内容区 |
 
-> **访问控制规则**：除登录页与登录所需静态资源外，所有页面与业务接口均要求先登录——未登录访问页面（`/`、`shop.html`、`app.html` 等）由服务端 302 跳回 `index.html`，访问 `/api/**`、`/admin/**` 返回 HTTP 401 JSON；USER 无法进入 `app.html` 与 `/admin/**`（页面跳回前台、接口返回 HTTP 403 JSON）；ADMIN 可访问前台与后台。页面守卫使用仅限页面请求的 HttpOnly Cookie（`Path=/nfmall`、`SameSite=Lax`），接口仍只认 `Authorization: Bearer`，Cookie 不能用于接口鉴权；前端 `api.js` 另做 token 过期校验与角色兜底重定向。
+> **访问控制规则**：除登录页、登录所需静态资源与行政区划数据（`/css/**`、`/js/**`、`/upload/**`、`/regions/**`）外，所有页面与业务接口均要求先登录——未登录访问页面（`/`、`shop.html`、`app.html` 等）由服务端 302 跳回 `index.html`，访问 `/api/**`、`/admin/**` 返回 HTTP 401 JSON；USER 无法进入 `app.html` 与 `/admin/**`（页面跳回前台、接口返回 HTTP 403 JSON）；ADMIN 可访问前台与后台。页面守卫使用仅限页面请求的 HttpOnly Cookie（`Path=/nfmall`、`SameSite=Lax`），接口仍只认 `Authorization: Bearer`，Cookie 不能用于接口鉴权；前端 `api.js` 另做 token 过期校验与角色兜底重定向。
 
 商城前台的页面与路径：
 
@@ -355,8 +359,8 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 |-----------|------|
 | `#/` | 首页（hero、屏风式品类条、本季甄选、非遗志故事带、匠人档案、服务保障） |
 | `#/shop?cat=&q=` | 甄选列表（门类/产地/价格筛选、搜索、排序、加载更多） |
-| `#/product/:id` | 商品详情（画廊、元信息、规格/包装、数量、非遗档案手风琴、工艺溯源、同类技艺） |
-| `#/cart` · `#/checkout` · `#/success` | 购物袋（优惠码 SHIYI50 演示）/ 结算（内联校验）/ 下单成功 |
+| `#/product/:id` | 商品详情（画廊、元信息含库存/销量、规格/包装、数量、非遗档案手风琴、工艺溯源、同类技艺） |
+| `#/cart` · `#/checkout` · `#/success` | 购物袋（优惠码 `SHIYI50` 立减 50 元，结算同额抵扣）/ 结算（省/市/区县/乡镇街道/村委会五级联动与内联校验）/ 下单成功 |
 | `#/orders` | 我的订单（查看、模拟支付、取消订单；原 `app.html#/orders` 已迁至前台） |
 | `#/culture` · `#/craft` | 非遗志 · 匠人档案 |
 
@@ -393,7 +397,7 @@ mvn test -Dtest=AuthCookieTest
 |---|---|
 | 需求冻结与迭代 | `docs/需求/需求规格说明书.md`、`用例描述.md`，按平台《需求提升单》逐轮重写 |
 | 架构与设计 | `docs/设计/架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md`、`ADR.md` |
-| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（34/34 条全部 PASS，缺陷修复/回归率 10/10 = 100%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
+| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（34/34 条全部 PASS，缺陷修复/回归率 11/11 = 100%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
 | 数据库初始化 | `db/nfmall.sql`、`db/reset-data.sql` |
 | AI 协作留痕 | `AI_LOG.md` 与本文顶部 AI 工具使用声明 |
 | 里程碑与平台闭环 | 仓库标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0`；推送后在平台「版本更新提醒」提交阶段说明，并在「评语历史」逐条回应 |
@@ -406,4 +410,10 @@ mvn test -Dtest=AuthCookieTest
 | `v0.1` / `v0.2` | `5dd31c2` | 需求冻结、用例描述与架构/数据库/接口设计文档 |
 | `v0.3` | `2252322` | 可运行系统（实现与集成）：前台商城、后台管理、匠人肖像、经营概览可视化 |
 | `v0.5` | `6473c88` | 中期整改：全站统一访问控制、全状态测试数据、虚拟机真实测试与 BUG-01~06 回归 |
-| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、弹窗与工具栏样式优化、BUG-07~11 修复，34/34 用例 PASS、缺陷回归率 11/11 |
+| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、优惠码抵扣与状态校验、弹窗与工具栏样式优化、BUG-07~11 修复，34/34 用例 PASS、缺陷回归率 11/11 |
+
+### 分支与提交规范
+
+- 分支策略：`main` 保持可运行交付；阶段性开发与整改在 `dev` / `feature/*` 分支完成并通过合并留痕，标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0` 对应里程碑（附注标签）。
+- 提交信息：采用 `feat|fix|docs|style|refactor|test|chore(scope): 描述` 格式，按单一职责拆分小粒度提交（功能、样式、文档、脚本分开提交，避免一次性压缩包导入）。
+- 质量约定：每次提交保持可编译；涉及接口/表结构/配置变更时同步更新 `docs/`、`db/` 与 `AI_LOG.md`。
