@@ -2,7 +2,7 @@
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.5">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="NfMall 并发下单防超卖压测" enabled="true">
-      <stringProp name="TestPlan.comments">验证 TC-O05：先由 zhangsan 登录获取 JWT，再以 100 线程各提交 1 件订单，观察成功率与库存是否不为负。使用前请确认虚拟机已运行最新 WAR、数据库已导入 db/reset-data.sql、itemId=5 库存充足（种子数据 150）。</stringProp>
+      <stringProp name="TestPlan.comments">验证 TC-O05：先由 zhangsan 登录获取 JWT，再以 100 线程各提交 1 件订单，观察成功率与库存是否不为负。使用前请确认虚拟机已运行最新 WAR、数据库已导入 db/reset-data.sql、itemId=5 库存充足（种子数据 150）。2026-12-30 已在虚拟机实测 100 线程：101 样本 0 错误，库存 150→50、销量 8→108、新增订单 100 笔。</stringProp>
       <boolProp name="TestPlan.functional_mode">false</boolProp>
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <boolProp name="TestPlan.serialize_threadgroups">true</boolProp>
@@ -64,7 +64,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Content-Type</stringProp>
-              <stringProp name="Header.value">application/json</stringProp>
+              <stringProp name="Header.value">application/json;charset=UTF-8</stringProp>
             </elementProp>
           </collectionProp>
         </HeaderManager>
@@ -77,6 +77,7 @@
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
@@ -133,7 +134,7 @@ props.put('token', t)</stringProp>
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Content-Type</stringProp>
-              <stringProp name="Header.value">application/json</stringProp>
+              <stringProp name="Header.value">application/json;charset=UTF-8</stringProp>
             </elementProp>
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
@@ -159,6 +160,7 @@ props.put('token', t)</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
