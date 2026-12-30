@@ -79,9 +79,15 @@ public class OrderServiceImpl implements OrderService {
             }
         });
         quantityMap.forEach((itemId, quantity) -> {
+            Item item = itemMap.get(itemId);
             if (!redisManager.deductStock(itemId, quantity)) {
-                throw new BizException(ResultCode.STOCK_NOT_ENOUGH.getCode(),
-                        "【" + itemMap.get(itemId).getName() + "】库存不足");
+                // Redis 库存键缺失或与数据库不一致（如 Redis 重启丢键、数据库重置导入），以数据库库存重建后重试一次
+                log.warn("[库存] Redis 预扣库存缺失或过期，按数据库库存重建 itemId={}, dbStock={}", itemId, item.getStock());
+                redisManager.initStock(itemId, item.getStock());
+                if (!redisManager.deductStock(itemId, quantity)) {
+                    throw new BizException(ResultCode.STOCK_NOT_ENOUGH.getCode(),
+                            "【" + item.getName() + "】库存不足");
+                }
             }
         });
 

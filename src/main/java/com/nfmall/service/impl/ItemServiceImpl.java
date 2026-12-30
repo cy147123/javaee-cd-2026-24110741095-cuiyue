@@ -17,7 +17,10 @@ import com.nfmall.service.ItemService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -30,6 +33,7 @@ import java.util.stream.Collectors;
 /**
  * 作品服务实现
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ItemServiceImpl implements ItemService {
@@ -98,6 +102,22 @@ public class ItemServiceImpl implements ItemService {
         redisManager.set(key, objectMapper.writeValueAsString(vo),
                 java.time.Duration.ofSeconds(DETAIL_CACHE_SECONDS));
         return vo;
+    }
+
+    /**
+     * 应用启动时按数据库库存重建 Redis 预扣库存，避免 Redis 重启丢键或数据库重置后出现「页面有库存、下单提示库存不足」
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void syncStockToRedisOnStartup() {
+        try {
+            List<Item> items = itemMapper.selectList(null);
+            for (Item item : items) {
+                redisManager.initStock(item.getId(), item.getStock() == null ? 0 : item.getStock());
+            }
+            log.info("[库存] 启动时已按数据库同步 Redis 预扣库存，共 {} 件作品", items.size());
+        } catch (Exception e) {
+            log.warn("[库存] 启动同步 Redis 库存失败（Redis/数据库暂不可用？），下单时会自动重建: {}", e.getMessage());
+        }
     }
 
     @Override
