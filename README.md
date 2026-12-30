@@ -139,7 +139,24 @@ redis-cli -a your_redis_password ping   # 输出 PONG
 
 ### 4. 项目配置项与环境变量映射
 
-`application-dev.yml` / `application-prod.yml` 中的占位符与环境变量一一对应：
+`application-dev.yml` / `application-prod.yml` 中的占位符与环境变量一一对应。生产环境示例（与仓库内 `application-prod.yml` 一致）：
+
+```yaml
+spring:
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: 0
+    timeout: 3000
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 4
+        min-idle: 1
+```
+
+开发环境 `application-dev.yml` 仅连接池规模不同（`max-active: 16` / `max-idle: 8` / `min-idle: 2`），其余一致。
 
 | 配置项 | 环境变量 | 默认值（prod） | 说明 |
 |---|---|---|---|
@@ -169,14 +186,26 @@ TOMCAT_HOME=$TOMCAT_HOME APP_PORT=8081 bash deploy/vm-setup.sh
 export REDIS_PASSWORD='your_redis_password'
 ```
 
-### 6. 运行期验证与常见故障
+### 6. 运行期验证、连接测试与常见故障
+
+连接测试（按顺序执行，确认服务端与网络可用后再看应用写入的键）：
 
 ```bash
-redis-cli ping                                     # PONG
-redis-cli keys 'cart:user:*'                       # 加购后出现购物车 Hash
+redis-cli -h 127.0.0.1 -p 6379 ping                        # PONG
+redis-cli -h 127.0.0.1 -p 6379 -a "$REDIS_PASSWORD" ping   # 启用了 requirepass 时
+redis-cli set nfmall:conn:test ok && redis-cli get nfmall:conn:test && redis-cli del nfmall:conn:test
+```
+
+应用连接验证（应用启动后执行）：
+
+```bash
+tail -f "$TOMCAT_HOME/logs/catalina.out" | grep -iE "Connection refused|NOAUTH|Redis"  # 正常应无报错输出
+redis-cli keys 'cart:user:*'                       # 登录后加购，出现购物车 Hash 说明应用已连上 Redis
 redis-cli zrange 'mq:order:close:delay' 0 -1       # 下单后出现延迟关单成员
 redis-cli info memory | grep used_memory_human     # 查看内存占用
 ```
+
+若日志持续出现 `Unable to connect to localhost:6379` 或接口返回 503「服务暂不可用，请稍后重试」，按第 2、3、5 步核对 Redis 状态与 `REDIS_*` 注入。
 
 | 现象 | 原因与处理 |
 |---|---|
