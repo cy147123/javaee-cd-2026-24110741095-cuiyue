@@ -26,6 +26,7 @@
 | 19 | 2026-12-30 | WorkBuddy | L2 | 商品详情页增加库存与销量展示 | 详情页库存仅藏在默认折叠的「发货与定制」手风琴内，首屏看不到 | `shop.js` 的 `pageProduct()` 在首屏参数表新增「库存」「销量」两格，库存为 0 时显示「暂时缺货」；`shop.html` 升 `?v=20261234` | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 | 20 | 2026-12-30 | WorkBuddy | L2 | 优化后台新增/编辑作品弹窗排版与控件尺寸 | 评语截图中弹窗标签与输入框同行混排、各框宽度不一、文本域错位 | `app.js` 的 `editItem()` 改为「分类/状态」「售价/库存」两列栅格 + 名称/封面/工艺介绍整行，补 placeholder；`console.css` 新增 `.form-item/.form-grid/.form-cover-row/.cover-preview` 统一 40px 高度、100% 宽度与边框样式，预览图固定 160×110，弹窗宽 560px 并适配窄屏 | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 | 21 | 2026-12-30 | WorkBuddy | L2 | 统一「作品管理」与「作品浏览」工具栏控件尺寸与样式 | 两处搜索框、分类下拉、查询按钮高度与边框不一致，查询按钮样式也不统一 | `console.css` 为 `.toolbar input/select/.query-btn` 统一 240×42、白底、1px 边框与聚焦样式；`app.js` 将作品管理查询按钮也设为 `btn primary query-btn` | 已采纳：两项目同步、`app.html` 升 `?v=20261236`、`mvn clean package` 通过 |
+| 22 | 2026-12-30 | WorkBuddy | L2 | 排查并修复「详情显示有库存、结算提示库存不足」 | 详情页显示库存 150，但结算提交时报【蔚县剪纸·窗花套装】库存不足 | 定位 Redis 预扣库存键 `stock:item:{id}` 仅在新增/修改作品时写入，Redis 重启丢键或数据库重置后键缺失/过期，Lua 直接判定不足；`ItemServiceImpl` 启动时按数据库同步全部库存到 Redis，`OrderServiceImpl.createOrder` 预扣失败时按数据库库存重建后重试一次，仍不足才报错 | 已采纳：两项目同步、`mvn clean package` 通过、`AuthCookieTest` 2/2 PASS |
 
 ## 未采纳/本人调整说明
 
