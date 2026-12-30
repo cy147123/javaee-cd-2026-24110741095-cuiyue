@@ -49,6 +49,8 @@ import java.util.stream.Collectors;
 public class OrderServiceImpl implements OrderService {
 
     private static final DateTimeFormatter ORDER_NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final String COUPON_SHIYI50 = "SHIYI50";
+    private static final BigDecimal COUPON_AMOUNT = new BigDecimal("50");
 
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
@@ -130,6 +132,11 @@ public class OrderServiceImpl implements OrderService {
             itemMapper.increaseSales(entry.getKey(), entry.getValue());
             totalAmount = totalAmount.add(
                     itemMap.get(entry.getKey()).getPrice().multiply(BigDecimal.valueOf(entry.getValue())));
+        }
+        // 优惠码与购物车展示保持一致：SHIYI50 立减 50 元（不足 50 元按 0 元计）
+        if (dto.getCouponCode() != null && COUPON_SHIYI50.equalsIgnoreCase(dto.getCouponCode().trim())) {
+            totalAmount = totalAmount.subtract(totalAmount.min(COUPON_AMOUNT));
+            log.info("订单使用优惠码 {}，优惠后金额 {}", COUPON_SHIYI50, totalAmount);
         }
         // 订单主表
         NfOrder order = new NfOrder();

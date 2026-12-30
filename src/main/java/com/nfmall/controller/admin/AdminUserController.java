@@ -1,7 +1,10 @@
 package com.nfmall.controller.admin;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.nfmall.common.constant.ResultCode;
+import com.nfmall.common.exception.BizException;
 import com.nfmall.common.result.Result;
+import com.nfmall.common.utils.UserContext;
 import com.nfmall.model.vo.UserVO;
 import com.nfmall.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,9 @@ public class AdminUserController {
     /** 启用/禁用用户 */
     @PutMapping("/{id}/status")
     public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status) {
+        if (id.equals(UserContext.requireUserId()) && (status == null || status == 0)) {
+            throw new BizException(ResultCode.PARAM_ERROR.getCode(), "不能禁用当前登录的管理员账号");
+        }
         userService.changeStatus(id, status);
         return Result.success();
     }

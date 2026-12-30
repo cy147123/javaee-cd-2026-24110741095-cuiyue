@@ -82,6 +82,9 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void changeStatus(Long userId, Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BizException(ResultCode.PARAM_ERROR.getCode(), "用户状态只能为 0（禁用）或 1（启用）");
+        }
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BizException(ResultCode.NOT_FOUND);

@@ -3,6 +3,7 @@ package com.nfmall.model.dto;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -26,4 +27,8 @@ public class OrderCreateDTO {
 
     @NotBlank(message = "收货地址不能为空")
     private String address;
+
+    /** 优惠码（可选，目前支持 SHIYI50：立减 50 元，不足 50 元按实付 0 元计） */
+    @Size(max = 32, message = "优惠码长度不能超过32位")
+    private String couponCode;
 }

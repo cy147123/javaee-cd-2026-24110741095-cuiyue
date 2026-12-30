@@ -1,6 +1,7 @@
 package com.nfmall.model.dto;
 
 import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import lombok.Data;
@@ -29,6 +30,7 @@ public class ItemSaveDTO {
     private BigDecimal price;
 
     @NotNull(message = "库存不能为空")
+    @Min(value = 0, message = "库存不能小于0")
     private Integer stock;
 
     private String coverImage;

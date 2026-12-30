@@ -151,6 +151,9 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public void changeStatus(Long id, Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BizException(ResultCode.PARAM_ERROR.getCode(), "作品状态只能为 0（下架）或 1（上架）");
+        }
         Item item = itemMapper.selectById(id);
         if (item == null) {
             throw new BizException(ResultCode.ITEM_NOT_FOUND);
