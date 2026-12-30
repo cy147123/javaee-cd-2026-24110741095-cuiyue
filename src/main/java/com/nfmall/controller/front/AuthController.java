@@ -18,7 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 前台 - 注册/登录/退出
- * 登录成功后同时下发 HttpOnly Cookie，用于服务端页面访问控制
+ * 登录成功后同时下发 HttpOnly Cookie，用于服务端页面访问控制。
+ * 密码处理说明：本控制器只接收请求 DTO 并转交 UserService，不直接写库、不打印日志、不在响应中返回密码；
+ * 注册加密（BCrypt encode）与登录校验（BCrypt matches）统一在 UserServiceImpl 完成。
  */
 @RestController
 @RequestMapping("/api/auth")

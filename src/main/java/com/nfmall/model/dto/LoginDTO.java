@@ -1,5 +1,6 @@
 package com.nfmall.model.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import javax.validation.constraints.NotBlank;
 import lombok.Data;
 
@@ -10,5 +11,6 @@ public class LoginDTO {
     private String username;
 
     @NotBlank(message = "密码不能为空")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 }

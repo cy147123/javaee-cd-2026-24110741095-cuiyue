@@ -1,5 +1,6 @@
 package com.nfmall.model.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 import lombok.Data;
@@ -13,6 +14,7 @@ public class RegisterDTO {
 
     @NotBlank(message = "密码不能为空")
     @Size(min = 6, max = 32, message = "密码长度需在6~32位之间")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @NotBlank(message = "昵称不能为空")
