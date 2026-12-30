@@ -300,9 +300,23 @@ tbody tr:hover { background: rgba(231, 220, 197, .3); }
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line-soft);
 }
-.toolbar input, .toolbar select { width: auto; min-width: 180px; background: transparent; }
-/* 查询按钮与搜索框等宽 */
-.toolbar input, .toolbar .query-btn { width: 240px; flex: 0 0 240px; }
+/* 工具栏控件（搜索框 / 分类下拉 / 查询按钮）尺寸与样式统一 */
+.toolbar input, .toolbar select, .toolbar .query-btn {
+  box-sizing: border-box;
+  width: 240px;
+  flex: 0 0 240px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .25s, background .25s;
+}
+.toolbar input::placeholder { color: var(--muted); }
+.toolbar input:focus, .toolbar select:focus { border-color: var(--ink); }
+.toolbar .query-btn { padding: 0 12px; justify-content: center; }
 
 /* ---------------- 标签 ---------------- */
 .tag {

@@ -479,7 +479,7 @@ async function viewAdminItems() {
       '<button class="btn primary sm" onclick="editItem(null)">+ 新增作品</button></div>' +
     '<div class="toolbar">' +
       '<input id="adminKeyword" placeholder="搜索作品名称" value="' + escapeHtml(keyword) + '">' +
-      '<button class="btn query-btn" onclick="adminSearchItems()">查询</button></div>' +
+      '<button class="btn primary query-btn" onclick="adminSearchItems()">查询</button></div>' +
     '<table><tr><th>ID</th><th>作品名称</th><th>分类</th><th>售价</th><th>库存</th><th>销量</th><th>状态</th><th>操作</th></tr>' +
     (rows || '<tr><td colspan="8" class="empty">暂无数据</td></tr>') + '</table>' +
     pager(res) + '</div>';
