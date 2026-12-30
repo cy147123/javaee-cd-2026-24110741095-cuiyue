@@ -173,6 +173,12 @@
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
+                        <configuration>
+                            <!-- Lettuce 的 JFR 事件类自带字节码插桩标记，JDK8 下 JaCoCo 重复插桩会告警；排除第三方驱动类 -->
+                            <excludes>
+                                <exclude>io/lettuce/**</exclude>
+                            </excludes>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>report</id>
