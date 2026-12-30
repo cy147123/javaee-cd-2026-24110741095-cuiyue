@@ -47,6 +47,8 @@
 
 | 38 | 2026-12-30 | WorkBuddy | L2 | 接入 JaCoCo 并提升代码覆盖率 | 评语遗留项「未接入 JaCoCo（无代码行覆盖率百分比）」；首次接入仅 5 个测试行覆盖 19.2% 偏低，需补充测试 | `pom.xml` 接入 `jacoco-maven-plugin:0.8.11`（`prepare-agent` 排除 `io/lettuce/**` 避免 JDK8 下重复插桩告警，`report` 生成 HTML/XML/CSV 到 `target/site/jacoco/`）；新增 10 个测试类 45 个 Mockito 单元测试（控制器、用户/作品/购物车/分类/物流服务、幂等切面、全局异常处理、JWT、关单任务与 MqProducer），本机 47 个非 Redis 用例全部通过；虚拟机实测首次 5 个测试：指令 11.5%（1257/10944）、分支 1.3%（19/1432）、行 19.2%（178/925）；补齐后 `Tests run: 50, Failures: 0, Errors: 0`、`BUILD SUCCESS`，64 个类，指令 29.2%（3608/12338）、分支 7.8%（130/1672）、行 62.8%（641/1020）。期间遇到并处理：虚拟机源码为旧快照缺 `DeliveryVO`/`DeliveryInfo`（同步完整 `src` 解决）；scp 产生 `src/test/java/nfmall/` 与 `com/nfmall` 重复类（删除多余目录解决） | 已采纳：回填 `测试报告.md`（12 测试类 50 用例表与 JaCoCo 覆盖率小节）、`测试用例集.md`、`README.md`；本机 `JAVA_HOME=F://JDK8(run)//` 含括号致 Surefire fork 失败，仅影响本机，虚拟机正常 |
 
+| 39 | 2026-12-30 | WorkBuddy | L2 | 重新部署最新 WAR 到虚拟机并回归验证 | 宿主机 `mvn -B clean package -DskipTests` 打包 `c395e35` 后 scp 上传，虚拟机执行 `deploy/deploy.sh` | 宿主机打包成功（WAR 46.2MB）；虚拟机 17:21 部署成功：`deploy/verify.sh` `PASS=11 FAIL=0`；未登录 `shop.html` 302、未登录 `/api/items` 401、ADMIN `/admin/items` 200、USER `/admin/items` 403；`catalina.out` 记录 `[库存] 启动时已按数据库同步 Redis 预扣库存，共 7 件作品`；验证后数据库为 `reset-data.sql` 种子状态 | 已采纳：回填 `测试报告.md` 风险与待办与 `安全自查表.md` A-02 运行时证据 |
+
 ## 未采纳/本人调整说明
 
 - 未采用 AI 建议的"一次性导入全部文件并压缩提交"方式：课程设计要求提交节奏与分支/PR 留痕，故按模块拆分提交。
