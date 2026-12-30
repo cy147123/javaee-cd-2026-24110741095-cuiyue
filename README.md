@@ -75,7 +75,7 @@ src/main/java/com/nfmall
 ├── config                      # 配置类模块
 │   ├── MybatisPlusConfig       # 分页插件、乐观锁插件
 │   ├── RedisConfig             # Redis 序列化配置
-│   ├── WebMvcConfig            # 跨域、上传资源映射
+│   ├── WebMvcConfig            # 上传资源映射（同源部署不开放跨域）
 │   ├── SecurityConfig          # Spring Security 权限配置
 │   └── JwtAuthenticationFilter # JWT 认证过滤器（Cookie 页面网关 + Bearer 接口鉴权）
 ├── controller

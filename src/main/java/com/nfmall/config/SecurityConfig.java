@@ -9,7 +9,6 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -37,8 +36,10 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // CSRF 关闭说明：接口只认 Authorization: Bearer（不读 Cookie），跨站请求无法伪造该请求头；
+                // 页面 HttpOnly Cookie 仅用于页面 GET 导航且 SameSite=Lax，不参与接口鉴权；
+                // 且 WebMvcConfig 不开放跨域，故不存在借 Cookie 发起跨站写操作的面（详见安全自查表 A-05）。
                 .csrf(csrf -> csrf.disable())
-                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // 登录页及其依赖的静态资源、上传图片、行政区划数据
