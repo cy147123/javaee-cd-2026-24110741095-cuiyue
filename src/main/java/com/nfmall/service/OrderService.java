@@ -1,10 +1,13 @@
 package com.nfmall.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.nfmall.entity.NfOrder;
 import com.nfmall.model.dto.OrderCreateDTO;
 import com.nfmall.model.dto.ShipDTO;
 import com.nfmall.model.query.OrderQuery;
 import com.nfmall.model.vo.OrderVO;
+
+import java.util.List;
 
 /**
  * 订单服务（核心：防超卖、分布式锁、延迟关单）
@@ -28,6 +31,9 @@ public interface OrderService {
      * 校验状态 -> 取消订单 -> 回补 Redis 与 DB 库存
      */
     void closeOrder(String orderNo);
+
+    /** 查询超过指定分钟数仍未支付的订单（供关单补偿任务调用，避免任务层直连 Mapper） */
+    List<NfOrder> listTimeoutUnpaid(int minutes);
 
     /** 后台发货（默认物流信息） */
     void ship(Long orderId);

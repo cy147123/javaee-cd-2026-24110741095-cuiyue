@@ -26,7 +26,6 @@ public class OrderCloseTask {
 
     private final RedisManager redisManager;
     private final OrderService orderService;
-    private final com.nfmall.mapper.OrderMapper orderMapper;
 
     /** 只在 Redis 由可用变为不可用时告警一次，避免小内存虚拟机上每 10 秒刷堆栈 */
     private final AtomicBoolean redisWarned = new AtomicBoolean(false);
@@ -65,7 +64,7 @@ public class OrderCloseTask {
     public void compensate() {
         List<NfOrder> timeoutOrders;
         try {
-            timeoutOrders = orderMapper.selectTimeoutUnpaid(
+            timeoutOrders = orderService.listTimeoutUnpaid(
                     (int) (OrderStatus.CLOSE_DELAY_MILLIS / 60_000));
         } catch (DataAccessException e) {
             log.warn("[OrderCloseTask] 数据库暂不可用，跳过本轮兜底扫描: {}", e.getMessage());

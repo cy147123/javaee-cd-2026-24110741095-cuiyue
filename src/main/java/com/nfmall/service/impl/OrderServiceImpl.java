@@ -167,7 +167,7 @@ public class OrderServiceImpl implements OrderService {
             }
             order.setStatus(OrderStatus.PAID.getCode());
             order.setPayTime(LocalDateTime.now());
-            orderMapper.updateById(order);
+            changeStatus(order, OrderStatus.PAID.getCode());
             // 已支付，取消延迟关单消息
             mqProducer.cancelOrderCloseDelay(orderNo);
             log.info("订单支付成功 orderNo={}", orderNo);
@@ -219,8 +219,7 @@ public class OrderServiceImpl implements OrderService {
      */
     protected void doCancel(NfOrder order) {
         transactionTemplate.executeWithoutResult(status -> {
-            order.setStatus(OrderStatus.CANCELED.getCode());
-            orderMapper.updateById(order);
+            changeStatus(order, OrderStatus.CANCELED.getCode());
             List<OrderItem> orderItems = orderItemMapper.selectList(
                     new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<OrderItem>()
                             .eq(OrderItem::getOrderId, order.getId()));
@@ -250,8 +249,7 @@ public class OrderServiceImpl implements OrderService {
         String carrier = dto == null ? null : dto.getCarrier();
         String trackingNo = dto == null ? null : dto.getTrackingNo();
         transactionTemplate.executeWithoutResult(status -> {
-            order.setStatus(OrderStatus.SHIPPED.getCode());
-            orderMapper.updateById(order);
+            changeStatus(order, OrderStatus.SHIPPED.getCode());
             deliveryService.create(order.getId(), order.getOrderNo(), carrier, trackingNo);
         });
         log.info("订单发货成功 orderNo={}, carrier={}", order.getOrderNo(), carrier);
@@ -316,6 +314,19 @@ public class OrderServiceImpl implements OrderService {
             throw new BizException(ResultCode.ORDER_NOT_FOUND);
         }
         return order;
+    }
+
+    @Override
+    public List<NfOrder> listTimeoutUnpaid(int minutes) {
+        return orderMapper.selectTimeoutUnpaid(minutes);
+    }
+
+    /**
+     * 统一订单状态变更：设置目标状态并持久化
+     */
+    private void changeStatus(NfOrder order, Integer target) {
+        order.setStatus(target);
+        orderMapper.updateById(order);
     }
 
     private void checkOwner(NfOrder order, Long userId) {
