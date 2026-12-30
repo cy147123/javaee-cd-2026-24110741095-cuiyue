@@ -389,9 +389,9 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 # 本机未启动 Redis 时可跳过 OrderServiceTest：mvn -B -Dtest='!OrderServiceTest' test jacoco:report
 # 报告入口：target/site/jacoco/index.html（同时生成 jacoco.xml / jacoco.csv）
-# 2026-12-30 本机实测（不含 OrderServiceTest 3 例）：Tests run: 66, Failures: 0, Errors: 0
-# JaCoCo 行覆盖率 76.7%（782/1020）、指令 35.9%（4429/12338）、分支 10.1%（169/1672）
-# OrderServiceImpl：行 100.0%（178/178）、分支 98.1%（53/54）；虚拟机全量 69 例复跑待回填
+# 2026-12-30 12:05 虚拟机全量实测：Tests run: 69, Failures: 0, Errors: 0，BUILD SUCCESS（9.653 s）
+# JaCoCo 行覆盖率 84.7%（864/1020）、指令 39.7%（4903/12338）、分支 11.0%（184/1672）
+# 本机 66 例（不含 OrderServiceTest）单类数据：OrderServiceImpl 行 100.0%（178/178）、分支 98.1%（53/54）
 ```
 
 ## 课程设计过程与交付
@@ -400,7 +400,7 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 |---|---|
 | 需求冻结与迭代 | `docs/需求/需求规格说明书.md`、`用例描述.md`，按平台《需求提升单》逐轮重写 |
 | 架构与设计 | `docs/设计/架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md`、`ADR.md` |
-| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（36/36 条全部 PASS，缺陷修复/回归率 11/11 = 100%，单元测试 69 个、行覆盖率 76.7%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
+| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（36/36 条全部 PASS，缺陷修复/回归率 11/11 = 100%，单元测试 69 个、虚拟机全量通过、行覆盖率 84.7%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
 | 数据库初始化 | `db/nfmall.sql`、`db/reset-data.sql` |
 | AI 协作留痕 | `AI_LOG.md` 与本文顶部 AI 工具使用声明 |
 | 里程碑与平台闭环 | 仓库标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0`；推送后在平台「版本更新提醒」提交阶段说明，并在「评语历史」逐条回应 |
@@ -415,7 +415,7 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 | `v0.1` / `v0.2` | `5dd31c2` | 需求冻结、用例描述与架构/数据库/接口设计文档 |
 | `v0.3` | `2252322` | 可运行系统（实现与集成）：前台商城、后台管理、匠人肖像、经营概览可视化 |
 | `v0.5` | `6473c88` | 中期整改：全站统一访问控制、全状态测试数据、虚拟机真实测试与 BUG-01~06 回归 |
-| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、优惠码抵扣与状态校验、弹窗与工具栏样式优化、BUG-07~11 修复、`OrderServiceImpl` 19 个核心路径单元测试，36/36 用例 PASS、缺陷回归率 11/11、行覆盖率 76.7% |
+| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、优惠码抵扣与状态校验、弹窗与工具栏样式优化、BUG-07~11 修复、`OrderServiceImpl` 19 个核心路径单元测试，36/36 用例 PASS、缺陷回归率 11/11、69 个单测虚拟机全量通过、行覆盖率 84.7% |
 
 ### 分支与提交规范
 
