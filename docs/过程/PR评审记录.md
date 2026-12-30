@@ -60,10 +60,11 @@
 | [#2](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/2) | `docs/defense-checklist` | docs(defense): 新增答辩前彩排与应急检查清单 | 新增 `docs/答辩/答辩前检查清单.md`：答辩前分时检查项、控时检查表、应急与彩排记录（`0924307`） | `63bacbe` | 已合并 |
 | [#3](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/3) | `docs/ai-log-42` | docs(log): 记录第 42 条 AI 协作留痕并同步条数 | 追加 `AI_LOG.md` 第 42 条，同步总结报告/AI 使用说明/演示脚本/PPT 条数 41→42（`abb9674`） | `9a8bd01` | 已合并 |
 | [#4](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/4) | `docs/doc-index-sync` | docs(process): 同步文档索引与交付物表中的新增过程材料 | README、总结报告过程回顾与附录 A、演示脚本补充新增文档入口（`861a53b`） | `0f91bf1` | 已合并 |
-| [#5](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/5) | `docs/pr-record-fill` | docs(process): 回填 PR 评审记录与遗留事项状态 | 回填本表与各处 PR 状态：总结报告不足表/附录 C、台账 O-06、中期检查 P-07 与遗留、架构评审遗留风险 | 随本 PR 合并生成（`git log --merges` 可查） | 随本 PR 合并关闭 |
+| [#5](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/5) | `docs/pr-record-fill` | docs(process): 回填 PR 评审记录与遗留事项状态 | 回填本表与各处 PR 状态：总结报告不足表/附录 C、台账 O-06、中期检查 P-07 与遗留、架构评审遗留风险（`452af04`） | `bbb7bde` | 已合并 |
+| [#6](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/6) | `docs/platform-replies` | docs(defense): 新增平台评语回复稿与版本更新提醒说明 | 新增 `docs/答辩/平台回复稿.md`：版本更新文案、第 3 轮 11 条逐条回复与证据速查；追加 `AI_LOG.md` 第 43 条并同步条数 42→43（分支提交见本 PR） | 随本 PR 合并生成（`git log --merges` 可查） | 随本 PR 合并关闭 |
 
 ## 6. 遗留说明
 
-- 既有 10 个功能/修复/文档分支已提前合入 `main`，属于本地合并历史，无法补发 GitHub PR；本批 5 个 PR 为真实增量改动，不代表对既有分支的追溯性评审。
+- 既有 10 个功能/修复/文档分支已提前合入 `main`，属于本地合并历史，无法补发 GitHub PR；本批 6 个 PR 为真实增量改动，不代表对既有分支的追溯性评审。
 - 分支覆盖率（7.8%）、`OrderServiceImpl` 核心路径单测、10 倍并发压测复跑、R-01/R-02/R-04 风险项仍为已知未关闭事项，登记见 `docs/过程/评语整改台账.md` 第 6 节与 `docs/工程总结报告.md` 第 8 节。
 - 本记录由组内自查整理，教师复核意见以课程平台评语为准。

@@ -50,7 +50,7 @@ javaee-cd-2026-24110741095-cuiyue/
 │   ├── 需求/                   # 需求规格说明书、用例描述
 │   ├── 设计/                   # 架构设计、数据库设计、接口清单、ADR
 │   ├── 测试/                   # 测试用例集、测试报告、安全自查表
-│   ├── 答辩/                   # 答辩 PPT、系统演示脚本、AI 使用说明、答辩前检查清单与真实界面截图
+│   ├── 答辩/                   # 答辩 PPT、系统演示脚本、AI 使用说明、答辩前检查清单、平台回复稿与真实界面截图
 │   ├── 过程/                   # 架构评审记录、中期检查一整改计划、评语整改台账、PR 评审记录
 │   └── 工程总结报告.md          # 工程过程复盘、质量证据与改进计划
 ├── deploy/                     # 一键初始化、部署、验证与配置模板
@@ -401,9 +401,9 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 | 数据库初始化 | `db/nfmall.sql`、`db/reset-data.sql` |
 | AI 协作留痕 | `AI_LOG.md` 与本文顶部 AI 工具使用声明 |
 | 里程碑与平台闭环 | 仓库标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0`；推送后在平台「版本更新提醒」提交阶段说明，并在「评语历史」逐条回应 |
-| 答辩材料 | 答辩 PPT（`docs/答辩/非遗文创电商平台答辩PPT.pptx`）、系统演示脚本（`docs/答辩/系统演示脚本.md`）、答辩前检查清单（`docs/答辩/答辩前检查清单.md`）、AI 使用说明（`docs/答辩/AI使用说明.md`）、工程总结报告（`docs/工程总结报告.md`） |
+| 答辩材料 | 答辩 PPT（`docs/答辩/非遗文创电商平台答辩PPT.pptx`）、系统演示脚本（`docs/答辩/系统演示脚本.md`）、答辩前检查清单（`docs/答辩/答辩前检查清单.md`）、平台回复稿（`docs/答辩/平台回复稿.md`）、AI 使用说明（`docs/答辩/AI使用说明.md`）、工程总结报告（`docs/工程总结报告.md`） |
 | 过程台账 | 架构评审记录、中期检查一整改计划、评语整改台账、PR 评审记录（`docs/过程/`；三轮评语回应 32/32、闭环 32/32） |
-| 评审留痕 | GitHub PR #1~#5（`docs/pr-review-record`、`docs/defense-checklist`、`docs/ai-log-42`、`docs/doc-index-sync`、`docs/pr-record-fill`），记录与合并提交见 `docs/过程/PR评审记录.md` |
+| 评审留痕 | GitHub PR #1~#6（`docs/pr-review-record`、`docs/defense-checklist`、`docs/ai-log-42`、`docs/doc-index-sync`、`docs/pr-record-fill`、`docs/platform-replies`），记录与合并提交见 `docs/过程/PR评审记录.md` |
 
 版本标签与阶段对应（附注标签，见 `git tag -l -n1`）：
 
