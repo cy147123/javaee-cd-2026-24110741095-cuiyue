@@ -301,6 +301,8 @@ let shopState = null;
 let shopKey = '';
 let cartCoupon = { coupon: '', applied: 0, tried: false };
 let coState = null;
+/* 行政区划数据：四级树（省/市/区县/乡镇街道）按需加载一次，村居数据按省懒加载 */
+const regionData = { tree: null, treeLoading: null, villages: {}, villageLoading: {} };
 let detailCtx = null;
 let lastRoute = '';
 
@@ -1011,9 +1013,151 @@ function pageCart() {
 /* ==================== 结算 ==================== */
 function defaultCheckout() {
   return {
-    form: { name: '', phone: '', region: '江苏省 / 苏州市 / 姑苏区', addr: '', note: '' },
+    form: {
+      name: '', phone: '',
+      province: '32', city: '3205', area: '320508', street: '', village: '',
+      addr: '', note: ''
+    },
     errors: {}, pay: '微信支付', submitting: false
   };
+}
+
+function repaintCheckout() {
+  if (parseHash().route === 'checkout') paint(true, true);
+}
+
+function loadRegionTree() {
+  if (regionData.tree) return Promise.resolve(regionData.tree);
+  if (!regionData.treeLoading) {
+    regionData.treeLoading = fetch(assetUrl('regions/pcas.json'))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { regionData.tree = Array.isArray(d) ? d : []; return regionData.tree; })
+      .catch(function () { regionData.tree = []; return regionData.tree; })
+      .then(function (d) { repaintCheckout(); return d; });
+  }
+  return regionData.treeLoading;
+}
+
+function loadRegionVillages(provCode) {
+  if (!provCode) return Promise.resolve({});
+  if (regionData.villages[provCode]) return Promise.resolve(regionData.villages[provCode]);
+  if (!regionData.villageLoading[provCode]) {
+    regionData.villageLoading[provCode] = fetch(assetUrl('regions/villages/' + provCode + '.json'))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { regionData.villages[provCode] = d || {}; return regionData.villages[provCode]; })
+      .catch(function () { regionData.villages[provCode] = {}; return regionData.villages[provCode]; })
+      .then(function (d) { repaintCheckout(); return d; });
+  }
+  return regionData.villageLoading[provCode];
+}
+
+function findRegionNode(list, code) {
+  if (!list || !code) return null;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].code === code) return list[i];
+  }
+  return null;
+}
+
+/** 某一级下级只有唯一选项时自动选中（如北京市的「市辖区」） */
+function normalizeRegionSelection(f) {
+  const tree = regionData.tree || [];
+  const prov = findRegionNode(tree, f.province);
+  if (!prov) return;
+  const cities = prov.children || [];
+  if (!f.city && cities.length === 1) f.city = cities[0].code;
+  const city = findRegionNode(cities, f.city);
+  if (!city) return;
+  const areas = city.children || [];
+  if (!f.area && areas.length === 1) f.area = areas[0].code;
+  const area = findRegionNode(areas, f.area);
+  if (!area) return;
+  const streets = area.children || [];
+  if (!f.street && streets.length === 1) f.street = streets[0].code;
+}
+
+/** 拼接完整收货地区文本：省 市 区县 乡镇街道 村委会/社区 */
+function regionFullText(f) {
+  const tree = regionData.tree || [];
+  const prov = findRegionNode(tree, f.province);
+  const city = prov ? findRegionNode(prov.children || [], f.city) : null;
+  const area = city ? findRegionNode(city.children || [], f.area) : null;
+  const street = area ? findRegionNode(area.children || [], f.street) : null;
+  const parts = [];
+  const push = function (name) {
+    if (name && parts[parts.length - 1] !== name) parts.push(name);
+  };
+  if (prov) push(prov.name);
+  if (city && city.name !== '市辖区' && city.name !== '县') push(city.name);
+  if (area && area.name !== '市辖区' && area.name !== '县') push(area.name);
+  if (street) push(street.name);
+  if (f.village && f.village.trim()) push(f.village.trim());
+  return parts.join(' ');
+}
+
+function regionSelectHtml(id, placeholder, list, selected, disabled, handler) {
+  let html = '<select id="' + id + '"' + (disabled ? ' disabled' : '') +
+    ' onchange="' + handler + '">' +
+    '<option value="">' + placeholder + '</option>';
+  (list || []).forEach(function (n) {
+    html += '<option value="' + escapeHtml(n.code) + '"' + (n.code === selected ? ' selected' : '') + '>' +
+      escapeHtml(n.name) + '</option>';
+  });
+  return html + '</select>';
+}
+
+function renderRegionField(f, e) {
+  const errStyle = 'style="font-size:10.5px;color:var(--cinnabar)"';
+  const tree = regionData.tree;
+  let inner;
+  if (!tree) {
+    loadRegionTree();
+    inner = '<div class="region-selects">' +
+      '<select disabled><option>加载省…</option></select>' +
+      '<select disabled><option>加载市…</option></select>' +
+      '<select disabled><option>加载区县…</option></select>' +
+      '<select disabled><option>加载乡镇街道…</option></select>' +
+      '<select disabled><option>加载村委会…</option></select></div>';
+  } else if (!tree.length) {
+    inner = '<p class="muted" style="font-size:12px">地区数据加载失败，请刷新页面后重试。</p>';
+  } else {
+    const prov = findRegionNode(tree, f.province);
+    const cities = prov && prov.children ? prov.children : [];
+    const city = findRegionNode(cities, f.city);
+    const areas = city && city.children ? city.children : [];
+    const area = findRegionNode(areas, f.area);
+    const streets = area && area.children ? area.children : [];
+    const fetched = regionData.villages[f.province];
+    if (f.province && !fetched) loadRegionVillages(f.province);
+    const vmap = fetched || regionData.villages[f.province] || {};
+    const villages = (f.street && vmap[f.street]) ? vmap[f.street] : [];
+
+    let villageHtml;
+    if (!f.street) {
+      villageHtml = '<select disabled><option>请选择村委会/社区</option></select>';
+    } else if (villages.length) {
+      villageHtml = '<select id="coVillage" onchange="coVillageChange(this.value)">' +
+        '<option value="">请选择村委会/社区</option>' +
+        villages.map(function (name) {
+          return '<option value="' + escapeHtml(name) + '"' + (f.village === name ? ' selected' : '') + '>' +
+            escapeHtml(name) + '</option>';
+        }).join('') + '</select>';
+    } else {
+      /* 个别乡镇暂无村居数据时允许手工填写 */
+      villageHtml = '<input id="coVillage" placeholder="填写村委会/社区名称" value="' +
+        escapeHtml(f.village || '') + '" oninput="coVillageChange(this.value)">';
+    }
+
+    inner = '<div class="region-selects">' +
+      regionSelectHtml('coProvince', '请选择省', tree, f.province, false, "coRegionChange('province',this.value)") +
+      regionSelectHtml('coCity', '请选择市', cities, f.city, !cities.length, "coRegionChange('city',this.value)") +
+      regionSelectHtml('coArea', '请选择区/县', areas, f.area, !areas.length, "coRegionChange('area',this.value)") +
+      regionSelectHtml('coStreet', '请选择乡镇/街道', streets, f.street, !streets.length, "coRegionChange('street',this.value)") +
+      villageHtml +
+      '</div>';
+  }
+  return '<div class="field"><label>所在地区（省 / 市 / 区县 / 乡镇街道 / 村委会）</label>' + inner +
+    (e.region ? '<span ' + errStyle + '>' + e.region + '</span>' : '') + '</div>';
 }
 
 function pageCheckout() {
@@ -1055,12 +1199,8 @@ function pageCheckout() {
             field('name', '收货人', 'id="coName" placeholder="姓名" oninput="coSet(\'name\',this.value)"', f.name) +
             field('phone', '手机号', 'id="coPhone" placeholder="用于接收发货通知" inputmode="tel" oninput="coSet(\'phone\',this.value)"', f.phone) +
           '</div>' +
-          '<div class="field"><label>所在地区</label><select id="coRegion" onchange="coSet(\'region\',this.value)">' +
-            ['江苏省 / 苏州市 / 姑苏区', '江苏省 / 南京市 / 秦淮区', '浙江省 / 杭州市 / 上城区',
-             '北京市 / 东城区', '广东省 / 深圳市 / 南山区'].map(function (r) {
-              return '<option' + (f.region === r ? ' selected' : '') + '>' + r + '</option>';
-            }).join('') + '</select></div>' +
-          field('addr', '详细地址', 'id="coAddr" placeholder="街道、门牌号、楼层" oninput="coSet(\'addr\',this.value)"', f.addr) +
+          renderRegionField(f, e) +
+          field('addr', '详细地址', 'id="coAddr" placeholder="门牌号、楼栋、单元、门禁等" oninput="coSet(\'addr\',this.value)"', f.addr) +
           '<div class="field"><label>给匠人的留言（选填）</label>' +
             '<textarea id="coNote" placeholder="如希望刻字、指定色系、送礼时间等" oninput="coSet(\'note\',this.value)">' + escapeHtml(f.note) + '</textarea></div>' +
         '</section>' +
@@ -1494,6 +1634,28 @@ window.coSet = function (key, value) {
   coState.form[key] = value;
   if (coState.errors[key]) delete coState.errors[key];
 };
+window.coRegionChange = function (level, value) {
+  if (!coState) coState = defaultCheckout();
+  const f = coState.form;
+  if (level === 'province') {
+    f.province = value; f.city = ''; f.area = ''; f.street = ''; f.village = '';
+    if (value) loadRegionVillages(value);
+  } else if (level === 'city') {
+    f.city = value; f.area = ''; f.street = ''; f.village = '';
+  } else if (level === 'area') {
+    f.area = value; f.street = ''; f.village = '';
+  } else if (level === 'street') {
+    f.street = value; f.village = '';
+  }
+  if (coState.errors.region) delete coState.errors.region;
+  normalizeRegionSelection(f);
+  paint(true, true);
+};
+window.coVillageChange = function (value) {
+  if (!coState) coState = defaultCheckout();
+  coState.form.village = value;
+  if (coState.errors.region) delete coState.errors.region;
+};
 window.pickPay = function (name) {
   coState.pay = name;
   document.querySelectorAll('.pay-opt').forEach(function (b) {
@@ -1507,6 +1669,9 @@ window.submitCheckout = async function (e) {
   const err = {};
   if (!f.name.trim()) err.name = '请填写收货人';
   if (!/^1[3-9]\d{9}$/.test(f.phone.trim())) err.phone = '请填写有效的手机号';
+  if (!f.province || !f.city || !f.area || !f.street || !(f.village || '').trim()) {
+    err.region = '请选择完整的省 / 市 / 区县 / 乡镇街道 / 村委会（社区）';
+  }
   if (!f.addr.trim()) err.addr = '请填写详细地址';
   coState.errors = err;
   if (Object.keys(err).length) { paint(true, true); return; }
@@ -1518,7 +1683,7 @@ window.submitCheckout = async function (e) {
       items: state.cart.map(function (it) { return { itemId: it.itemId, quantity: it.quantity }; }),
       receiver: f.name.trim(),
       phone: f.phone.trim(),
-      address: f.region + ' ' + f.addr.trim()
+      address: regionFullText(f) + ' ' + f.addr.trim()
     };
     const order = await orderApi.create(dto, uuid());
     sessionStorage.setItem('shiyi_last_order', JSON.stringify({

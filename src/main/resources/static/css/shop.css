@@ -90,6 +90,13 @@
 .field .err { font-size: 10.5px; color: var(--cinnabar); letter-spacing: .04em; }
 .field input.invalid, .field textarea.invalid { border-color: var(--cinnabar); }
 
+/* 收货地区五级联动选择 */
+.region-selects { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.region-selects select, .region-selects input { width: 100%; min-width: 0; }
+@media (max-width: 900px) {
+  .region-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* 购物袋数量控件与摘要里的数字字体 */
 .summary-total b { font-family: var(--num); }
 

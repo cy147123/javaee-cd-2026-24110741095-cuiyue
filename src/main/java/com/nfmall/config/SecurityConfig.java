@@ -41,8 +41,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // 登录页及其依赖的静态资源、上传图片
-                        .antMatchers("/index.html", "/css/**", "/js/**", "/upload/**",
+                        // 登录页及其依赖的静态资源、上传图片、行政区划数据
+                        .antMatchers("/index.html", "/css/**", "/js/**", "/upload/**", "/regions/**",
                                 "/favicon.ico", "/error").permitAll()
                         // 登录 / 注册 / 退出接口
                         .antMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
