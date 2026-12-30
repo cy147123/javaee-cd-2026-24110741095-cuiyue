@@ -254,18 +254,9 @@ async function addToCart(itemId) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
-async function showItemDetail(id) {
-  try {
-    const it = await itemApi.detail(id);
-    openModal(it.name,
-      '<p style="line-height:1.9;color:#555">' +
-        '<b>分类：</b>' + escapeHtml(it.categoryName || '') + '<br>' +
-        '<b>售价：</b><span style="color:#e74c3c">' + money(it.price) + '</span><br>' +
-        '<b>库存：</b>' + it.stock + '　<b>销量：</b>' + it.sales + '<br>' +
-        '<b>工艺介绍：</b>' + escapeHtml(it.description || '暂无') +
-      '</p>',
-      function () { addToCart(it.id); }, '加入购物车');
-  } catch (e) { toast(e.message, 'error'); }
+function showItemDetail(id) {
+  /* 前台详情页包含封面与工序/工坊/细节完整图文，直接跳转查看 */
+  location.href = 'shop.html#/product/' + id;
 }
 
 async function viewCategories() {
