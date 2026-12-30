@@ -63,9 +63,10 @@
 | [#5](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/5) | `docs/pr-record-fill` | docs(process): 回填 PR 评审记录与遗留事项状态 | 回填本表与各处 PR 状态：总结报告不足表/附录 C、台账 O-06、中期检查 P-07 与遗留、架构评审遗留风险（`452af04`） | `bbb7bde` | 已合并 |
 | [#6](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/6) | `docs/platform-replies` | docs(defense): 新增平台评语回复稿与版本更新提醒说明 | 新增 `docs/答辩/平台回复稿.md`：版本更新文案、第 3 轮 11 条逐条回复与证据速查；追加 `AI_LOG.md` 第 43 条并同步条数 42→43（分支提交见本 PR） | `818df66` | 已合并 |
 | [#7](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/7) | `docs/rehearsal-record` | docs(defense): 归档计时彩排记录并修正库存期望与数据重置提示 | 新增 `docs/答辩/彩排记录-20261230.md` 与 8 张彩排截图；更新检查清单第 2/4/6 节、演示脚本库存与重置说明；追加 `AI_LOG.md` 第 44 条并同步条数 43→44（分支提交见本 PR） | 随本 PR 合并生成（`git log --merges` 可查） | 随本 PR 合并关闭 |
+| [#8](https://github.com/cy147123/javaee-cd-2026-24110741095-cuiyue/pull/8) | `test/order-service-unit-tests` | test(order): 补充 OrderServiceImpl 核心路径单元测试与用例编号 | 新增 `OrderServiceImplTest` 19 个 Mockito 单测（优惠码/预扣重建/回滚/状态流转/越权/分页）；`测试用例集.md` 新增 TC-O10（优惠码 `SHIYI50`）、TC-O11（五级地区联动）；同步测试报告、README、工程总结报告、台账、答辩材料与 PPT 为 36/36 用例、69 个单测、行覆盖 76.7%（`OrderServiceImpl` 100%）；追加 `AI_LOG.md` 第 45 条并同步条数 44→45（分支提交见本 PR） | 随本 PR 合并生成（`git log --merges` 可查） | 随本 PR 合并关闭 |
 
 ## 6. 遗留说明
 
-- 既有 10 个功能/修复/文档分支已提前合入 `main`，属于本地合并历史，无法补发 GitHub PR；本批 7 个 PR 为真实增量改动，不代表对既有分支的追溯性评审。
-- 分支覆盖率（7.8%）、`OrderServiceImpl` 核心路径单测、10 倍并发压测复跑、R-01/R-02/R-04 风险项仍为已知未关闭事项，登记见 `docs/过程/评语整改台账.md` 第 6 节与 `docs/工程总结报告.md` 第 8 节。
+- 既有 10 个功能/修复/文档分支已提前合入 `main`，属于本地合并历史，无法补发 GitHub PR；本批 8 个 PR 为真实增量改动，不代表对既有分支的追溯性评审。
+- 剩余分支覆盖率 10.1%（`OrderServiceImpl` 行覆盖 100%、分支 98.1% 已由 `OrderServiceImplTest` 覆盖，本机 66 例运行）、虚拟机 69 例全量复跑回填、10 倍并发压测复跑、R-01/R-02/R-04 风险项仍为已知未关闭事项，登记见 `docs/过程/评语整改台账.md` 第 6 节与 `docs/工程总结报告.md` 第 8 节。
 - 本记录由组内自查整理，教师复核意见以课程平台评语为准。
