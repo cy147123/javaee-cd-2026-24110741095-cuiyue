@@ -178,7 +178,6 @@ public class OrderServiceImpl implements OrderService {
             if (!OrderStatus.UNPAID.getCode().equals(order.getStatus())) {
                 throw new BizException(ResultCode.ORDER_STATUS_ERROR);
             }
-            order.setStatus(OrderStatus.PAID.getCode());
             order.setPayTime(LocalDateTime.now());
             changeStatus(order, OrderStatus.PAID.getCode());
             // 已支付，取消延迟关单消息
