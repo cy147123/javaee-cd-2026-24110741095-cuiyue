@@ -382,13 +382,16 @@ cp $TOMCAT_HOME/backup/nfmall-<时间戳>.war $TOMCAT_HOME/webapps/nfmall.war
 
 ## 单元测试与代码覆盖率
 
-`src/test/java/com/nfmall/` 共 12 个测试类 50 个用例（控制器、用户/作品/购物车/分类/物流服务、幂等切面、全局异常处理、JWT、关单任务与并发扣减）；其中 `OrderServiceTest` 需本地 MySQL/Redis 已启动，其余 47 个用例使用 Mockito 不依赖外部服务。
+`src/test/java/com/nfmall/` 共 13 个测试类 69 个用例（控制器、用户/作品/购物车/分类/物流/订单服务、幂等切面、全局异常处理、JWT、关单任务与并发扣减）；其中 `OrderServiceTest` 需本地 MySQL/Redis 已启动，其余 66 个用例使用 Mockito 不依赖外部服务（含 `OrderServiceImplTest` 19 个下单/支付/取消/发货核心路径用例）。
 
 ```bash
-# 在虚拟机/本机（MySQL 与 Redis 已启动）一次跑完 50 个测试并生成 JaCoCo 报告
+# 在虚拟机/本机（MySQL 与 Redis 已启动）一次跑完 69 个测试并生成 JaCoCo 报告
 DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
+# 本机未启动 Redis 时可跳过 OrderServiceTest：mvn -B -Dtest='!OrderServiceTest' test jacoco:report
 # 报告入口：target/site/jacoco/index.html（同时生成 jacoco.xml / jacoco.csv）
-# 2026-12-30 虚拟机实测：Tests run: 50, Failures: 0, Errors: 0；行覆盖率 62.8%（641/1020）、指令 29.2%、分支 7.8%
+# 2026-12-30 本机实测（不含 OrderServiceTest 3 例）：Tests run: 66, Failures: 0, Errors: 0
+# JaCoCo 行覆盖率 76.7%（782/1020）、指令 35.9%（4429/12338）、分支 10.1%（169/1672）
+# OrderServiceImpl：行 100.0%（178/178）、分支 98.1%（53/54）；虚拟机全量 69 例复跑待回填
 ```
 
 ## 课程设计过程与交付
@@ -397,13 +400,13 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 |---|---|
 | 需求冻结与迭代 | `docs/需求/需求规格说明书.md`、`用例描述.md`，按平台《需求提升单》逐轮重写 |
 | 架构与设计 | `docs/设计/架构设计说明书.md`、`数据库设计说明书.md`、`接口清单.md`、`ADR.md` |
-| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（34/34 条全部 PASS，缺陷修复/回归率 11/11 = 100%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
+| 测试与安全自查 | `docs/测试/测试用例集.md`、`测试报告.md`（36/36 条全部 PASS，缺陷修复/回归率 11/11 = 100%，单元测试 69 个、行覆盖率 76.7%）、`安全自查表.md`（SQL 注入/越权/敏感信息/日志，含已知风险与加固计划） |
 | 数据库初始化 | `db/nfmall.sql`、`db/reset-data.sql` |
 | AI 协作留痕 | `AI_LOG.md` 与本文顶部 AI 工具使用声明 |
 | 里程碑与平台闭环 | 仓库标签 `v0.1` / `v0.2` / `v0.3` / `v0.5` / `v1.0`；推送后在平台「版本更新提醒」提交阶段说明，并在「评语历史」逐条回应 |
 | 答辩材料 | 答辩 PPT（`docs/答辩/非遗文创电商平台答辩PPT.pptx`）、系统演示脚本（`docs/答辩/系统演示脚本.md`）、答辩前检查清单（`docs/答辩/答辩前检查清单.md`）、平台回复稿（`docs/答辩/平台回复稿.md`）、彩排记录（`docs/答辩/彩排记录-20261230.md`）、AI 使用说明（`docs/答辩/AI使用说明.md`）、工程总结报告（`docs/工程总结报告.md`） |
 | 过程台账 | 架构评审记录、中期检查一整改计划、评语整改台账、PR 评审记录（`docs/过程/`；三轮评语回应 32/32、闭环 32/32） |
-| 评审留痕 | GitHub PR #1~#7（`docs/pr-review-record`、`docs/defense-checklist`、`docs/ai-log-42`、`docs/doc-index-sync`、`docs/pr-record-fill`、`docs/platform-replies`、`docs/rehearsal-record`），记录与合并提交见 `docs/过程/PR评审记录.md` |
+| 评审留痕 | GitHub PR #1~#8（`docs/pr-review-record`、`docs/defense-checklist`、`docs/ai-log-42`、`docs/doc-index-sync`、`docs/pr-record-fill`、`docs/platform-replies`、`docs/rehearsal-record`、`test/order-service-unit-tests`），记录与合并提交见 `docs/过程/PR评审记录.md` |
 
 版本标签与阶段对应（附注标签，见 `git tag -l -n1`）：
 
@@ -412,7 +415,7 @@ DB_USER=nfmall DB_PASSWORD=nfmall123 mvn -B test jacoco:report
 | `v0.1` / `v0.2` | `5dd31c2` | 需求冻结、用例描述与架构/数据库/接口设计文档 |
 | `v0.3` | `2252322` | 可运行系统（实现与集成）：前台商城、后台管理、匠人肖像、经营概览可视化 |
 | `v0.5` | `6473c88` | 中期整改：全站统一访问控制、全状态测试数据、虚拟机真实测试与 BUG-01~06 回归 |
-| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、优惠码抵扣与状态校验、弹窗与工具栏样式优化、BUG-07~11 修复，34/34 用例 PASS、缺陷回归率 11/11 |
+| `v1.0` | 最新 `main` | 终版：发货物流、第二次评语整改（分层解耦/`assetUrl` 统一/Redis 配置示例）、后台详情跳转前台、收货地区五级联动、详情库存展示、优惠码抵扣与状态校验、弹窗与工具栏样式优化、BUG-07~11 修复、`OrderServiceImpl` 19 个核心路径单元测试，36/36 用例 PASS、缺陷回归率 11/11、行覆盖率 76.7% |
 
 ### 分支与提交规范
 
